@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue formulaire principale de l'assistant -->
+    <record id="view_budget_analysis_wizard" model="ir.ui.view">
+        <field name="name">budget.analysis.wizard.form</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assistant d'Analyse Budgétaire">
+                <header>
+                    <button string="Aperçu" name="preview_analysis" 
+                            type="object" class="btn-secondary"/>
+                    <button string="Vue détaillée" name="open_detailed_view" 
+                            type="object" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="analysis_type" widget="radio" options="{'horizontal': true}"/>
+                        </h1>
+                    </div>
+                    
+                    <group>
+                        <group string="Période et Données">
+                            <field name="date_from" widget="date"/>
+                            <field name="date_to" widget="date"/>
+                            <field name="activity_ids" widget="many2many_tags" 
+                                   placeholder="Toutes les activités"
+                                   options="{'color_field': 'color', 'no_create': true}"/>
+                        </group>
+                        
+                        <group string="Format d'Export">
+                            <field name="export_format" widget="radio"/>
+                            <field name="color_scheme" 
+                                   invisible="export_format == 'csv'"/>
+                            <field name="chart_style" 
+                                   invisible="not include_charts"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Options d'Export" name="export_options">
+                            <group>
+                                <group string="Contenu du Rapport">
+                                    <field name="include_charts"/>
+                                    <field name="include_details"/>
+                                    <field name="include_recommendations"/>
+                                    <field name="include_subcategories" 
+                                           invisible="analysis_type != 'category'"/>
+                                </group>
+                                <group string="Présentation">
+                                    <field name="group_by_category"/>
+                                </group>
+                            </group>
+                        </page>
+                        
+                        <page string="Filtres Avancés" name="advanced_filters">
+                            <group>
+                                <group string="Seuils et Filtres">
+                                    <field name="min_variance_threshold" widget="percentage"/>
+                                    <field name="only_exceeded_budgets"/>
+                                </group>
+                                <group string="Critères d'Analyse">
+                                    <label for="min_variance_threshold" string="Aide"/>
+                                    <div>
+                                        <p>• Seuil d'écart : Affiche uniquement les budgets avec un écart supérieur au pourcentage défini</p>
+                                        <p>• Budgets dépassés : Limite l'analyse aux budgets en dépassement</p>
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                        
+                        <page string="Analyse Spécifique" name="specific_analysis" 
+                              invisible="analysis_type in ['variance']">
+                            <group invisible="analysis_type != 'performance'">
+                                <group string="Métriques de Performance">
+                                    <label for="analysis_type" string="Cette analyse inclura :"/>
+                                    <div>
+                                        <p>• ROI (Retour sur Investissement)</p>
+                                        <p>• Efficacité budgétaire</p>
+                                        <p>• Marge de profit</p>
+                                        <p>• Ratio revenus/dépenses</p>
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <group invisible="analysis_type != 'trend'">
+                                <group string="Analyse des Tendances">
+                                    <label for="analysis_type" string="Cette analyse inclura :"/>
+                                    <div>
+                                        <p>• Évolution mensuelle des dépenses</p>
+                                        <p>• Tendances de consommation budgétaire</p>
+                                        <p>• Saisonnalité des dépenses</p>
+                                        <p>• Prédictions basées sur les tendances</p>
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <group invisible="analysis_type != 'forecast'">
+                                <group string="Prévisions Budgétaires">
+                                    <label for="analysis_type" string="Cette analyse inclura :"/>
+                                    <div>
+                                        <p>• Taux de consommation journalier</p>
+                                        <p>• Projection d'épuisement des budgets</p>
+                                        <p>• Évaluation des risques</p>
+                                        <p>• Recommandations d'ajustement</p>
+                                    </div>
+                                </group>
+                            </group>
+                            
+                            <group invisible="analysis_type != 'comparative'">
+                                <group string="Analyse Comparative">
+                                    <label for="analysis_type" string="Cette analyse inclura :"/>
+                                    <div>
+                                        <p>• Comparaison avec la période précédente</p>
+                                        <p>• Évolution des performances</p>
+                                        <p>• Identification des améliorations/dégradations</p>
+                                        <p>• Analyse des changements budgétaires</p>
+                                    </div>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <footer>
+                    <button string="Générer l'Analyse" name="generate_analysis" 
+                            type="object" class="btn-primary"
+                            confirm="Voulez-vous générer l'analyse avec ces paramètres ?"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue de l'aperçu de l'analyse -->
+    <record id="view_budget_analysis_preview" model="ir.ui.view">
+        <field name="name">budget.analysis.preview.form</field>
+        <field name="model">budget.analysis.preview</field>
+        <field name="arch" type="xml">
+            <form string="Aperçu de l'Analyse Budgétaire">
+                <header>
+                    <button string="Générer le Rapport Complet" name="generate_full_report" 
+                            type="object" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Aperçu de l'Analyse Budgétaire</h1>
+                    </div>
+                    
+                    <group>
+                        <group string="Résumé Financier">
+                            <field name="total_budget" widget="monetary" readonly="1"/>
+                            <field name="total_spent" widget="monetary" readonly="1"/>
+                            <field name="total_variance" widget="monetary" readonly="1"/>
+                        </group>
+                        <group string="Indicateurs Clés">
+                            <field name="budget_utilization" widget="percentage" readonly="1"/>
+                            <field name="exceeded_budgets_count" readonly="1"/>
+                        </group>
+                    </group>
+                    
+                    <div class="oe_clear"/>
+                    <div class="alert alert-info" role="alert" style="margin: 10px 0;">
+                        <strong>Information :</strong> Ceci est un aperçu rapide de votre analyse. 
+                        Cliquez sur "Générer le Rapport Complet" pour obtenir le document final avec tous les détails et graphiques.
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action pour l'assistant d'analyse -->
+    <record id="action_budget_analysis_wizard" model="ir.actions.act_window">
+        <field name="name">Assistant d'Analyse Budgétaire</field>
+        <field name="res_model">budget.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_budget_analysis_wizard"/>
+    </record>
+
+    <!-- Action pour l'aperçu -->
+    <record id="action_budget_analysis_preview" model="ir.actions.act_window">
+        <field name="name">Aperçu Analyse Budgétaire</field>
+        <field name="res_model">budget.analysis.preview</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_budget_analysis_preview"/>
+    </record>
+
+    <!-- Vue graphique pour le tableau de bord -->
+    <record id="view_budget_analysis_dashboard" model="ir.ui.view">
+        <field name="name">budget.analysis.dashboard</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tableau de Bord Budgétaire">
+                <sheet>
+                    <div class="o_form_sheet_bg">
+                        <div class="oe_title">
+                            <h1>Tableau de Bord Budgétaire</h1>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body">
+                                        <h4>Analyses Rapides</h4>
+                                        <button string="Écarts Budgétaires" 
+                                                name="%(action_budget_analysis_wizard)d" 
+                                                type="action" 
+                                                class="btn btn-light btn-sm"
+                                                context="{'default_analysis_type': 'variance'}"/>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body">
+                                        <h4>Performance</h4>
+                                        <button string="Analyse ROI" 
+                                                name="%(action_budget_analysis_wizard)d" 
+                                                type="action" 
+                                                class="btn btn-light btn-sm"
+                                                context="{'default_analysis_type': 'performance'}"/>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body">
+                                        <h4>Prévisions</h4>
+                                        <button string="Analyse Prévisionnelle" 
+                                                name="%(action_budget_analysis_wizard)d" 
+                                                type="action" 
+                                                class="btn btn-light btn-sm"
+                                                context="{'default_analysis_type': 'forecast'}"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- Vues pour différents types d'analyse -->
+    
+    <!-- Vue spécialisée pour l'analyse de variance -->
+    <record id="view_variance_analysis_form" model="ir.ui.view">
+        <field name="name">variance.analysis.form</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Analyse des Écarts Budgétaires">
+                <sheet>
+                    <group>
+                        <group string="Paramètres d'Analyse des Écarts">
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="activity_ids" widget="many2many_tags"/>
+                            <field name="min_variance_threshold" widget="percentage"/>
+                            <field name="only_exceeded_budgets"/>
+                        </group>
+                        <group string="Options de Rapport">
+                            <field name="export_format" widget="radio"/>
+                            <field name="include_charts"/>
+                            <field name="include_details"/>
+                            <field name="include_recommendations"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Analyser les Écarts" name="generate_analysis" 
+                            type="object" class="btn-primary"/>
+                    <button string="Annuler" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue spécialisée pour l'analyse de performance -->
+    <record id="view_performance_analysis_form" model="ir.ui.view">
+        <field name="name">performance.analysis.form</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Analyse de Performance">
+                <sheet>
+                    <group>
+                        <group string="Paramètres de Performance">
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="activity_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="Métriques à Inclure">
+                            <field name="export_format" widget="radio"/>
+                            <field name="include_charts"/>
+                            <field name="include_recommendations"/>
+                        </group>
+                    </group>
+                    
+                    <div class="alert alert-info">
+                        <p><strong>Métriques calculées :</strong></p>
+                        <ul>
+                            <li>ROI (Retour sur Investissement)</li>
+                            <li>Efficacité budgétaire</li>
+                            <li>Marge de profit</li>
+                            <li>Ratio revenus/dépenses</li>
+                            <li>Résultat net par activité</li>
+                        </ul>
+                    </div>
+                </sheet>
+                <footer>
+                    <button string="Analyser la Performance" name="generate_analysis" 
+                            type="object" class="btn-primary"/>
+                    <button string="Annuler" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions spécialisées -->
+    <record id="action_variance_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des Écarts</field>
+        <field name="res_model">budget.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_variance_analysis_form"/>
+        <field name="context">{'default_analysis_type': 'variance'}</field>
+    </record>
+
+    <record id="action_performance_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse de Performance</field>
+        <field name="res_model">budget.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_performance_analysis_form"/>
+        <field name="context">{'default_analysis_type': 'performance'}</field>
+    </record>
+
+    <record id="action_trend_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des Tendances</field>
+        <field name="res_model">budget.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_analysis_type': 'trend'}</field>
+    </record>
+
+    <record id="action_forecast_analysis" model="ir.actions.act_window">
+        <field name="name">Prévisions Budgétaires</field>
+        <field name="res_model">budget.analysis.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_analysis_type': 'forecast'}</field>
+    </record>
+</odoo>

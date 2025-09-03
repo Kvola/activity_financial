@@ -1,0 +1,96 @@
+<odoo>
+    <data>
+        <!-- Menu pour les données de démonstration -->
+        <menuitem id="menu_demo_data" 
+                  name="Données Démo" 
+                  parent="activity_financial.menu_activity_financial_root"
+                  sequence="100"/>
+        
+        <!-- Action pour créer les données de démonstration -->
+        <record id="action_create_demo_data" model="ir.actions.server">
+            <field name="name">Créer Données Démo</field>
+            <field name="model_id" ref="model_activity_financial_demo"/>
+            <field name="state">code</field>
+            <field name="code">
+result = model.create_complete_demo_scenario()
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+    'title': 'Données de démonstration créées',
+    'message': f'Succès! {result["activities_created"]} activités, {result["revenues_created"]} revenus, {result["expenses_created"]} dépenses créés.',
+    'type': 'success',
+    'sticky': False,
+    }
+}
+            </field>
+        </record>
+        
+        <!-- Bouton dans le menu -->
+        <menuitem id="menu_create_demo_data"
+                  name="Créer Données Démo"
+                  parent="menu_demo_data"
+                  action="action_create_demo_data"
+                  sequence="10"/>
+        
+        <!-- Action pour voir les statistiques -->
+        <record id="action_demo_statistics" model="ir.actions.server">
+            <field name="name">Statistiques Démo</field>
+            <field name="model_id" ref="model_activity_financial_demo"/>
+            <field name="state">code</field>
+            <field name="code">
+stats = model.get_demo_statistics()
+message = f"""
+    📊 Statistiques des données de démonstration:
+                
+    🏢 Activités: {stats['activities']}
+    💰 Revenus: {stats['revenues']} ({stats['total_revenue']:,.0f} CFA)
+    💸 Dépenses: {stats['expenses']} ({stats['total_expense']:,.0f} CFA)
+    📋 Budgets: {stats['budgets']} ({stats['total_budget']:,.0f} CFA)
+                
+    📈 Résultat net: {stats['net_result']:,.0f} CFA
+                
+    États activités: {stats.get('activities_by_state', {})}
+    États dépenses: {stats.get('expenses_by_state', {})}
+"""
+                
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'title': 'Statistiques Données Démo',
+        'message': message,
+        'type': 'info',
+        'sticky': True,
+    }
+}
+            </field>
+        </record>
+        
+        <menuitem id="menu_demo_statistics"
+                  name="Statistiques Démo"
+                  parent="menu_demo_data"
+                  action="action_demo_statistics"
+                  sequence="20"/>
+                  
+        <!-- Action pour nettoyer les données -->
+        <record id="action_cleanup_demo_data" model="ir.actions.server">
+            <field name="name">Nettoyer Données Démo</field>
+            <field name="model_id" ref="model_activity_financial_demo"/>
+            <field name="state">code</field>
+            <field name="code">
+model._cleanup_demo_data()
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'title': 'Données nettoyées',
+        'message': 'Toutes les données de démonstration ont été supprimées.',
+        'type': 'warning',
+        'sticky': False,
+    }
+}
+            </field>
+        </record>
+    </data>
+</odoo>

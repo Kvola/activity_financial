@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="activity_financial_dashboard" model="ir.actions.client">
+        <field name="name">Tableau de Bord Activités</field>
+        <field name="tag">activity_financial_dashboard</field>
+    </record>
+</odoo>

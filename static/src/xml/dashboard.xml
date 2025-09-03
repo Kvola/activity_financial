@@ -1,0 +1,626 @@
+<templates xml:space="preserve">
+    
+    <!-- Template principal du tableau de bord -->
+    <t t-name="activity_financial.Dashboard">
+        <div class="o_activity_dashboard o_scrollable_dashboard">
+            <!-- Indicateur de progression du scroll -->
+            <div class="o_scroll_progress_bar"></div>
+            
+            <!-- Container scrollable principal -->
+            <div class="o_dashboard_scroll_container">
+                <!-- En-tête fixe avec contrôles -->
+                <div class="o_dashboard_header o_sticky_header">
+                    <div class="container-fluid">
+                        <div class="row align-items-center py-3">
+                            <div class="col-md-6">
+                                <h2 class="mb-0 fw-bold">
+                                    <i class="fa fa-dashboard me-2"/>
+                                    Tableau de Bord Activités
+                                </h2>
+                                <small class="text-muted" t-if="state.data.last_update">
+                                    Dernière mise à jour : <t t-esc="state.data.last_update"/>
+                                </small>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <select class="form-select form-select-sm" 
+                                            style="width: auto;" 
+                                            t-on-change="onPeriodChange">
+                                        <option t-foreach="periodOptions" t-as="option" 
+                                                t-key="option.value" 
+                                                t-att-value="option.value"
+                                                t-att-selected="option.value === state.period">
+                                            <t t-esc="option.label"/>
+                                        </option>
+                                    </select>
+                                    <button class="btn btn-outline-primary btn-sm" 
+                                            t-on-click="refreshDashboard"
+                                            title="Actualiser les données (Ctrl+R)">
+                                        <i class="fa fa-refresh"/>
+                                        <span class="d-none d-lg-inline ms-1">Actualiser</span>
+                                    </button>
+                                    <div class="btn-group">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" 
+                                                data-bs-toggle="dropdown">
+                                            <i class="fa fa-download"/>
+                                            <span class="d-none d-lg-inline ms-1">Export</span>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item" href="#" t-on-click="exportDashboardPDF">
+                                                    <i class="fa fa-file-pdf-o me-2"/> PDF
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="#" t-on-click="exportDashboardExcel">
+                                                    <i class="fa fa-file-excel-o me-2"/> Excel
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contenu scrollable -->
+                <div class="o_dashboard_content" t-ref="scrollContainer">
+                    <div class="container-fluid">
+                        
+                        <!-- Section KPI -->
+                        <div class="o_kpi_section mb-4" t-if="!state.loading and !state.error">
+                            <div class="o_kpi_scroll_container">
+                                <div class="o_kpi_wrapper d-flex gap-3">
+                                    <t t-foreach="Object.entries(formattedKPIs)" t-as="kpiEntry" t-key="kpiEntry[0]">
+                                        <div class="o_kpi_item flex-shrink-0">
+                                            <DashboardKPI kpi="kpiEntry[1]" onClick="() => this.openActivities()"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section Alertes -->
+                        <div class="row mb-4" t-if="state.data.alerts and state.data.alerts.length > 0 and !state.loading and !state.error">
+                            <div class="col-12">
+                                <DashboardAlerts alerts="state.data.alerts"/>
+                            </div>
+                        </div>
+
+                        <!-- Section Graphiques -->
+                        <div class="o_charts_section" t-if="!state.loading and !state.error">
+                            
+                            <!-- Première ligne de graphiques -->
+                            <div class="row mb-4">
+                                <div class="col-lg-6 mb-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-header bg-primary text-white">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-line-chart me-2"/>
+                                                Tendance des Revenus
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <DashboardChart 
+                                                title="'Évolution mensuelle des revenus'"
+                                                chartData="state.data.charts.revenue_trend"
+                                                height="'300px'"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-lg-6 mb-4">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-header bg-info text-white">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-pie-chart me-2"/>
+                                                Dépenses par Catégorie
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <DashboardChart 
+                                                title="'Répartition des dépenses'"
+                                                chartData="state.data.charts.expense_by_category"
+                                                height="'300px'"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Deuxième ligne de graphiques -->
+                            <div class="row mb-4">
+                                <div class="col-lg-8 mb-4" id="budget_analysis">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-header bg-warning text-dark">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-balance-scale me-2"/>
+                                                Analyse Budgétaire
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <DashboardChart 
+                                                title="'Budget vs Réalisé par catégorie'"
+                                                chartData="state.data.charts.budget_analysis"
+                                                height="'350px'"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-lg-4 mb-4" id="top_activities">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-trophy me-2"/>
+                                                Top Activités
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <DashboardChart 
+                                                title="'Meilleures activités par résultat'"
+                                                chartData="state.data.charts.top_activities"
+                                                height="'350px'"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Troisième ligne - Comparaison mensuelle -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card shadow-sm">
+                                        <div class="card-header bg-secondary text-white">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-calendar me-2"/>
+                                                Comparaison Mensuelle
+                                            </h6>
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <DashboardChart 
+                                                title="'Évolution revenus vs dépenses'"
+                                                chartData="state.data.charts.monthly_comparison"
+                                                height="'400px'"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section Résumé -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card border-primary">
+                                        <div class="card-header bg-light">
+                                            <h6 class="card-title mb-0">
+                                                <i class="fa fa-summary me-2"/>
+                                                Résumé de la Période
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row text-center">
+                                                <div class="col-md-3">
+                                                    <div class="border-end">
+                                                        <div class="h4 text-primary" t-esc="state.data.kpis.total_activities || 0"/>
+                                                        <small class="text-muted">Activités Total</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="border-end">
+                                                        <div class="h4 text-success" t-esc="formatCurrency(state.data.kpis.total_revenue || 0)"/>
+                                                        <small class="text-muted">Revenus</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="border-end">
+                                                        <div class="h4 text-danger" t-esc="formatCurrency(state.data.kpis.total_expense || 0)"/>
+                                                        <small class="text-muted">Dépenses</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div t-att-class="'h4 ' + ((state.data.kpis.net_result || 0) >= 0 ? 'text-success' : 'text-danger')" 
+                                                         t-esc="formatCurrency(state.data.kpis.net_result || 0)"/>
+                                                    <small class="text-muted">Résultat Net</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Espace de respiration en bas -->
+                        <div class="o_dashboard_footer_space" style="height: 100px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- États de chargement et d'erreur -->
+            <div class="o_dashboard_loading d-flex flex-column align-items-center justify-content-center py-5" 
+                 t-if="state.loading"
+                 style="min-height: 400px;">
+                <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                    <span class="visually-hidden">Chargement...</span>
+                </div>
+                <h5 class="text-muted">Chargement des données...</h5>
+                <p class="text-muted">Veuillez patienter</p>
+            </div>
+
+            <div class="alert alert-danger m-4" t-if="state.error and !state.loading">
+                <div class="d-flex align-items-center">
+                    <i class="fa fa-exclamation-circle me-3 fa-2x"/>
+                    <div class="flex-grow-1">
+                        <h6 class="alert-heading">Erreur de chargement</h6>
+                        <p class="mb-2" t-esc="state.error"/>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-danger btn-sm" t-on-click="loadDashboardData">
+                                <i class="fa fa-refresh me-1"/> Réessayer
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" t-on-click="loadDemoData">
+                                <i class="fa fa-eye me-1"/> Voir la démo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton retour au début (scroll flotant) -->
+            <button class="btn btn-primary btn-floating o_scroll_to_top" 
+                    t-on-click="scrollToTop"
+                    title="Retour au début"
+                    style="position: fixed; bottom: 20px; right: 20px; border-radius: 50%; width: 50px; height: 50px; z-index: 1000;">
+                <i class="fa fa-arrow-up"/>
+            </button>
+        </div>
+    </t>
+
+    <!-- Template KPI optimisé -->
+    <t t-name="activity_financial.DashboardKPI">
+        <div t-att-class="'card h-100 o_kpi_card o_kpi_clickable ' + kpiClass" 
+             t-on-click="onClick" 
+             style="cursor: pointer; min-width: 220px; transition: all 0.3s ease;">
+            <div class="card-body text-center py-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="text-start flex-grow-1">
+                        <div class="fs-3 fw-bold mb-1" t-esc="formattedValue"/>
+                        <div class="small opacity-90" t-esc="props.kpi.label"/>
+                        <div t-if="hasTrend" class="mt-2">
+                            <i t-att-class="trendIcon"/>
+                            <span class="small ms-1" t-esc="trendText"/>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <i t-att-class="iconClass + ' fa-3x'" 
+                           style="opacity: 0.7;"/>
+                    </div>
+                </div>
+            </div>
+            <!-- Effet de hover -->
+            <div class="card-footer p-2 text-center small opacity-75">
+                Cliquer pour détails
+            </div>
+        </div>
+    </t>
+
+    <!-- Template Graphique responsive -->
+    <t t-name="activity_financial.DashboardChart">
+        <div class="chart-container position-relative o_chart_responsive" 
+             t-att-style="'height: ' + (props.height || '400px') + ';'">
+            
+            <!-- Canvas pour le graphique -->
+            <canvas t-ref="chart" 
+                    t-if="props.chartData and props.chartData.labels and props.chartData.labels.length > 0"
+                    style="max-width: 100%; max-height: 100%;"/>
+            
+            <!-- État vide -->
+            <div class="d-flex align-items-center justify-content-center h-100" 
+                 t-if="!props.chartData or !props.chartData.labels or props.chartData.labels.length === 0">
+                <div class="text-center text-muted">
+                    <i class="fa fa-chart-bar fa-4x mb-3 opacity-50"/>
+                    <h6>Aucune donnée disponible</h6>
+                    <p class="small">
+                        Les données apparaîtront ici dès qu'elles seront disponibles
+                    </p>
+                </div>
+            </div>
+
+            <!-- Overlay de chargement pour graphique -->
+            <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75"
+                 t-if="false">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Chargement du graphique...</span>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Template Alertes enrichi -->
+    <t t-name="activity_financial.DashboardAlerts">
+        <div class="card o_alerts_card shadow-sm">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h6 class="card-title mb-0">
+                    <i class="fa fa-bell me-2"/> 
+                    Alertes 
+                    <span class="badge bg-secondary ms-2" t-esc="alertsCount"/>
+                </h6>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary btn-sm" 
+                            title="Actualiser les alertes">
+                        <i class="fa fa-refresh"/>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                <div class="o_alerts_scroll_container">
+                    <t t-if="hasAlerts">
+                        <t t-foreach="priorityAlerts" t-as="alert" t-key="alert_index">
+                            <div t-att-class="getAlertClass(alert.type)"
+                                 t-on-click="() => this.onAlertClick(alert)"
+                                 style="cursor: pointer; border-radius: 0; border-left: 4px solid; margin-bottom: 0;">
+                                <div class="d-flex align-items-center p-3">
+                                    <i t-att-class="getAlertIcon(alert.type) + ' me-3 fa-lg'"/>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-semibold mb-1" t-esc="alert.title"/>
+                                        <div class="small text-muted" t-esc="alert.message"/>
+                                        <div t-if="alert.count" class="small mt-1">
+                                            <span class="badge bg-secondary" t-esc="alert.count"/>
+                                            élément(s) concerné(s)
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <i class="fa fa-chevron-right text-muted"/>
+                                        <div class="mt-1">
+                                            <button class="btn btn-sm btn-outline-secondary" 
+                                                    t-on-click="(e) => this.dismissAlert(alert, e)"
+                                                    title="Masquer cette alerte">
+                                                <i class="fa fa-times"/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+                    
+                    <!-- État vide pour les alertes -->
+                    <div t-if="!hasAlerts" class="p-4 text-center text-success">
+                        <i class="fa fa-check-circle fa-3x mb-3"/>
+                        <h6 class="text-success">Aucune alerte</h6>
+                        <p class="small text-muted">Tout fonctionne parfaitement !</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Styles CSS intégrés -->
+    <t t-name="activity_financial.DashboardStyles">
+        <style>
+            /* Variables CSS */
+            :root {
+                --scroll-progress: 0%;
+                --dashboard-primary: #0d6efd;
+                --dashboard-success: #198754;
+                --dashboard-danger: #dc3545;
+                --dashboard-warning: #ffc107;
+                --dashboard-info: #0dcaf0;
+            }
+
+            /* Dashboard principal */
+            .o_activity_dashboard {
+                height: 100vh;
+                overflow: hidden;
+                position: relative;
+                background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            }
+
+            /* Barre de progression du scroll */
+            .o_scroll_progress_bar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: var(--scroll-progress);
+                height: 3px;
+                background: linear-gradient(90deg, var(--dashboard-primary), var(--dashboard-success));
+                z-index: 1001;
+                transition: width 0.1s ease;
+            }
+
+            /* Header fixe */
+            .o_sticky_header {
+                position: sticky;
+                top: 0;
+                z-index: 1000;
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+                transition: all 0.3s ease;
+            }
+
+            .o_sticky_header.o_header_scrolled {
+                background: rgba(255, 255, 255, 0.98);
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            }
+
+            /* Container de scroll principal */
+            .o_dashboard_content {
+                height: calc(100vh - 120px);
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-behavior: smooth;
+                padding-bottom: 2rem;
+            }
+
+            /* Section KPI */
+            .o_kpi_scroll_container {
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 10px 0;
+                scrollbar-width: thin;
+                scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
+            }
+
+            .o_kpi_scroll_container::-webkit-scrollbar {
+                height: 6px;
+            }
+
+            .o_kpi_scroll_container::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.1);
+                border-radius: 3px;
+            }
+
+            .o_kpi_scroll_container::-webkit-scrollbar-thumb {
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 3px;
+            }
+
+            .o_kpi_scroll_container::-webkit-scrollbar-thumb:hover {
+                background: rgba(0, 0, 0, 0.5);
+            }
+
+            .o_kpi_wrapper {
+                min-width: fit-content;
+            }
+
+            /* Cartes KPI */
+            .o_kpi_card {
+                min-width: 220px;
+                border: none;
+                border-radius: 12px;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            .o_kpi_card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            }
+
+            .o_kpi_clickable:hover {
+                cursor: pointer;
+            }
+
+            /* Cards des graphiques */
+            .card {
+                border: none;
+                border-radius: 12px;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            }
+
+            .card:hover {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+            }
+
+            .card-header {
+                border-radius: 12px 12px 0 0 !important;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            }
+
+            /* Container des graphiques */
+            .o_chart_responsive {
+                position: relative;
+                width: 100%;
+            }
+
+            .chart-container canvas {
+                max-height: 100% !important;
+            }
+
+            /* Alertes */
+            .o_alerts_card .alert {
+                border-left-width: 4px !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                transition: all 0.2s ease;
+            }
+
+            .o_alerts_card .alert:hover {
+                background-color: rgba(0, 0, 0, 0.02);
+                border-left-width: 6px !important;
+            }
+
+            .o_alerts_card .alert:last-child {
+                border-bottom: none !important;
+            }
+
+            /* Bouton de scroll vers le haut */
+            .o_scroll_to_top {
+                opacity: 0;
+                visibility: hidden;
+                transition: all 0.3s ease;
+            }
+
+            .o_dashboard_content:not([data-scroll="0"]) ~ .o_scroll_to_top {
+                opacity: 1;
+                visibility: visible;
+            }
+
+            .o_scroll_to_top:hover {
+                transform: scale(1.1);
+            }
+
+            /* Responsive */
+            @media (max-width: 768px) {
+                .o_dashboard_content {
+                    height: calc(100vh - 100px);
+                }
+                
+                .o_kpi_card {
+                    min-width: 180px;
+                }
+                
+                .container-fluid {
+                    padding: 0 1rem;
+                }
+            }
+
+            /* Animations */
+            @keyframes slideInUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(30px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .card, .o_kpi_card {
+                animation: slideInUp 0.6s ease-out;
+            }
+
+            /* États de chargement */
+            .o_dashboard_loading {
+                background: rgba(248, 249, 250, 0.9);
+            }
+
+            .spinner-border {
+                animation-duration: 1s;
+            }
+
+            /* Amélioration des scrollbars */
+            .o_dashboard_content {
+                scrollbar-width: thin;
+                scrollbar-color: rgba(13, 110, 253, 0.3) transparent;
+            }
+
+            .o_dashboard_content::-webkit-scrollbar {
+                width: 8px;
+            }
+
+            .o_dashboard_content::-webkit-scrollbar-track {
+                background: rgba(0, 0, 0, 0.05);
+            }
+
+            .o_dashboard_content::-webkit-scrollbar-thumb {
+                background: rgba(13, 110, 253, 0.3);
+                border-radius: 4px;
+            }
+
+            .o_dashboard_content::-webkit-scrollbar-thumb:hover {
+                background: rgba(13, 110, 253, 0.5);
+            }
+        </style>
+    </t>
+
+</templates>

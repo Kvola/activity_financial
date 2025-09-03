@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paramètres de configuration par défaut -->
+    <record id="config_default_variance_threshold" model="ir.config_parameter">
+        <field name="key">budget_analysis.default_variance_threshold</field>
+        <field name="value">10.0</field>
+    </record>
+
+    <record id="config_max_analysis_period" model="ir.config_parameter">
+        <field name="key">budget_analysis.max_analysis_period_days</field>
+        <field name="value">730</field>
+    </record>
+
+    <record id="config_default_chart_style" model="ir.config_parameter">
+        <field name="key">budget_analysis.default_chart_style</field>
+        <field name="value">mixed</field>
+    </record>
+
+    <record id="config_enable_forecasting" model="ir.config_parameter">
+        <field name="key">budget_analysis.enable_forecasting</field>
+        <field name="value">True</field>
+    </record>
+
+    <record id="config_default_color_scheme" model="ir.config_parameter">
+        <field name="key">budget_analysis.default_color_scheme</field>
+        <field name="value">professional</field>
+    </record>
+
+    <!-- Séquences pour les rapports -->
+    <record id="seq_budget_analysis_report" model="ir.sequence">
+        <field name="name">Rapport d'Analyse Budgétaire</field>
+        <field name="code">budget.analysis.report</field>
+        <field name="prefix">BAR-%(year)s-</field>
+        <field name="suffix"></field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="implementation">standard</field>
+    </record>
+
+    <!-- Catégories par défaut pour les analyses -->
+    <record id="analysis_category_operational" model="budget.analysis.category">
+        <field name="name">Opérationnel</field>
+        <field name="code">OPE</field>
+        <field name="description">Dépenses opérationnelles courantes</field>
+        <field name="color">blue</field>
+    </record>
+
+    <record id="analysis_category_strategic" model="budget.analysis.category">
+        <field name="name">Stratégique</field>
+        <field name="code">STR</field>
+        <field name="description">Investissements et projets stratégiques</field>
+        <field name="color">green</field>
+    </record>
+
+    <record id="analysis_category_administrative" model="budget.analysis.category">
+        <field name="name">Administratif</field>
+        <field name="code">ADM</field>
+        <field name="description">Frais administratifs et de structure</field>
+        <field name="color">orange</field>
+    </record>
+
+    <!-- Templates d'analyses pré-configurés -->
+    <record id="template_monthly_variance" model="budget.analysis.template">
+        <field name="name">Analyse Mensuelle des Écarts</field>
+        <field name="analysis_type">variance</field>
+        <field name="period_type">month</field>
+        <field name="include_charts">True</field>
+        <field name="include_recommendations">True</field>
+        <field name="min_variance_threshold">5.0</field>
+        <field name="export_format">pdf</field>
+        <field name="description">Template pour l'analyse mensuelle des écarts budgétaires</field>
+    </record>
+
+    <record id="template_quarterly_performance" model="budget.analysis.template">
+        <field name="name">Performance Trimestrielle</field>
+        <field name="analysis_type">performance</field>
+        <field name="period_type">quarter</field>
+        <field name="include_charts">True</field>
+        <field name="include_recommendations">True</field>
+        <field name="export_format">xlsx</field>
+        <field name="description">Template pour l'analyse trimestrielle de performance</field>
+    </record>
+
+    <record id="template_annual_forecast" model="budget.analysis.template">
+        <field name="name">Prévisions Annuelles</field>
+        <field name="analysis_type">forecast</field>
+        <field name="period_type">year</field>
+        <field name="include_charts">True</field>
+        <field name="include_recommendations">True</field>
+        <field name="export_format">pdf</field>
+        <field name="description">Template pour les prévisions budgétaires annuelles</field>
+    </record>
+
+    <!-- Actions automatiques pour les alertes -->
+    <record id="auto_action_budget_overrun" model="base.automation">
+        <field name="name">Alerte Dépassement Budgétaire</field>
+        <field name="model_id" ref="activity_financial.model_activity_budget"/>
+        <field name="trigger">on_write</field>
+        <field name="filter_pre_domain">[('variance_percent', '&lt;', -10)]</field>
+        <field name="state">code</field>
+        <field name="code">
+# Envoi d'alerte pour dépassement budgétaire > 10%
+if records.filtered(lambda r: r.variance_percent &lt; -10):
+    # Logique d'alerte automatique
+    env['budget.analysis.alert'].create({
+        'name': f'Dépassement budgétaire détecté - {record.activity_id.name}',
+        'alert_type': 'overrun',
+        'severity': 'high' if record.variance_percent &lt; -20 else 'medium',
+        'budget_id': record.id,
+        'message': f'Budget dépassé de {abs(record.variance_percent):.1f}%',
+    })
+        </field>
+    </record>
+
+    <!-- Vues par défaut pour les différents groupes -->
+    <record id="default_view_account_user" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_budget_analysis_wizard"/>
+        <field name="act_window_id" ref="action_budget_analysis_wizard"/>
+    </record>
+
+    <!-- Configuration des emails de notification -->
+    <record id="email_template_budget_analysis_complete" model="mail.template">
+        <field name="name">Analyse Budgétaire Terminée</field>
+        <field name="model_id" ref="model_budget_analysis_wizard"/>
+        <field name="subject">Analyse Budgétaire - ${object.analysis_type} - ${object.date_from} à ${object.date_to}</field>
+        <field name="body_html"><![CDATA[
+<div style="margin: 0px; padding: 0px;">
+    <p>Bonjour,</p>
+    
+    <p>Votre analyse budgétaire est terminée avec les paramètres suivants :</p>
+    
+    <ul>
+        <li><strong>Type d'analyse :</strong> ${dict(object._fields['analysis_type'].selection)[object.analysis_type]}</li>
+        <li><strong>Période :</strong> ${object.date_from} - ${object.date_to}</li>
+        <li><strong>Format d'export :</strong> ${object.export_format.upper()}</li>
+        <li><strong>Activités analysées :</strong> ${len(object.activity_ids) if object.activity_ids else 'Toutes'}</li>
+    </ul>
+    
+    <p>Le rapport a été généré et est disponible en téléchargement.</p>
+    
+    <p>Cordialement,<br/>
+    L'équipe de gestion budgétaire</p>
+</div>
+        ]]></field>
+        <field name="auto_delete">True</field>
+    </record>
+</odoo>

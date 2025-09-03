@@ -1,0 +1,965 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Template de base pour les dépenses avec scrolling -->
+    <template id="expense_base_template" name="Base Expense Template">
+        <t t-call="website.layout">
+            <div class="container mt-4 expense-container">
+                <div class="row">
+                    <div class="col-12">
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+                                <li class="breadcrumb-item"><a href="/expenses">Mes Dépenses</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">
+                                    <t t-esc="page_title"/>
+                                </li>
+                            </ol>
+                        </nav>
+                    </div>
+                </div>
+                <t t-raw="0"/>
+            </div>
+            
+            <!-- CSS pour le scrolling intégré directement -->
+            <style>
+                html {
+                    scroll-behavior: smooth;
+                }
+                
+                .expense-container {
+                    max-width: 1200px;
+                    margin: 0 auto;
+                }
+                
+                .expense-list-container {
+                    max-height: 600px;
+                    overflow-y: auto;
+                    overflow-x: auto;
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.375rem;
+                    -webkit-overflow-scrolling: touch;
+                }
+                
+                .expense-form-container {
+                    max-height: 70vh;
+                    overflow-y: auto;
+                    padding-right: 15px;
+                    -webkit-overflow-scrolling: touch;
+                }
+                
+                .attachments-container {
+                    max-height: 300px;
+                    overflow-y: auto;
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.375rem;
+                    padding: 10px;
+                }
+                
+                .expense-sidebar {
+                    position: sticky;
+                    top: 20px;
+                    max-height: calc(100vh - 40px);
+                    overflow-y: auto;
+                }
+                
+                .notes-display {
+                    max-height: 200px;
+                    overflow-y: auto;
+                    padding: 10px;
+                    background-color: #f8f9fa;
+                    border-radius: 0.375rem;
+                    white-space: pre-wrap;
+                    word-wrap: break-word;
+                }
+                
+                .expense-description {
+                    max-width: 250px;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    display: inline-block;
+                    vertical-align: top;
+                }
+                
+                .expense-description:hover {
+                    overflow: visible;
+                    white-space: normal;
+                    word-wrap: break-word;
+                    max-width: none;
+                    background-color: #fff;
+                    border: 1px solid #dee2e6;
+                    padding: 5px;
+                    border-radius: 3px;
+                    z-index: 1000;
+                    position: relative;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+                }
+                
+                /* Amélioration des select avec beaucoup d'options */
+                .scrollable-focus {
+                    max-height: 200px;
+                }
+                
+                /* Table sticky header */
+                .table-expenses thead th {
+                    position: sticky;
+                    top: 0;
+                    background-color: #f8f9fa;
+                    z-index: 10;
+                    border-bottom: 2px solid #dee2e6;
+                }
+                
+                /* Scrollbar custom */
+                .expense-list-container::-webkit-scrollbar,
+                .expense-form-container::-webkit-scrollbar,
+                .attachments-container::-webkit-scrollbar,
+                .notes-display::-webkit-scrollbar {
+                    width: 8px;
+                    height: 8px;
+                }
+                
+                .expense-list-container::-webkit-scrollbar-track,
+                .expense-form-container::-webkit-scrollbar-track,
+                .attachments-container::-webkit-scrollbar-track,
+                .notes-display::-webkit-scrollbar-track {
+                    background: #f1f1f1;
+                    border-radius: 4px;
+                }
+                
+                .expense-list-container::-webkit-scrollbar-thumb,
+                .expense-form-container::-webkit-scrollbar-thumb,
+                .attachments-container::-webkit-scrollbar-thumb,
+                .notes-display::-webkit-scrollbar-thumb {
+                    background: #c1c1c1;
+                    border-radius: 4px;
+                }
+                
+                .expense-list-container::-webkit-scrollbar-thumb:hover,
+                .expense-form-container::-webkit-scrollbar-thumb:hover,
+                .attachments-container::-webkit-scrollbar-thumb:hover,
+                .notes-display::-webkit-scrollbar-thumb:hover {
+                    background: #a8a8a8;
+                }
+                
+                /* Responsive pour mobile */
+                @media (max-width: 768px) {
+                    .expense-list-container {
+                        max-height: 400px;
+                    }
+                    
+                    .expense-form-container {
+                        max-height: none;
+                        padding-right: 0;
+                    }
+                    
+                    .expense-sidebar {
+                        position: static;
+                        max-height: none;
+                        margin-top: 20px;
+                    }
+                }
+            </style>
+        </t>
+    </template>
+
+    <!-- Liste des dépenses avec scrolling amélioré -->
+    <template id="expense_list_template" name="Liste des Dépenses">
+        <t t-call="activity_financial.expense_base_template">
+            <t t-set="page_title">Mes Dépenses</t>
+            
+            <!-- En-tête avec boutons d'action -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <h2>Mes Dépenses</h2>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a href="/expenses/new" class="btn btn-primary">
+                        <i class="fa fa-plus"/> Nouvelle Dépense
+                    </a>
+                </div>
+            </div>
+
+            <!-- Messages flash -->
+            <div class="flash-messages">
+                <t t-if="request.params.get('message') == 'deleted'">
+                    <div class="alert alert-success alert-dismissible fade show">
+                        Dépense supprimée avec succès!
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                </t>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card mb-4">
+                <div class="card-body filters-container">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" name="search" 
+                                   t-att-value="search" placeholder="Rechercher..."/>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="activity_id" class="form-select">
+                                <option value="">Toutes les activités</option>
+                                <t t-foreach="activities" t-as="activity">
+                                    <option t-att-value="activity.id" 
+                                            t-att-selected="activity.id == current_activity_id">
+                                        <t t-esc="activity.display_name"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="state" class="form-select">
+                                <option value="">Tous les états</option>
+                                <t t-foreach="states" t-as="state">
+                                    <option t-att-value="state[0]" 
+                                            t-att-selected="state[0] == current_state">
+                                        <t t-esc="state[1]"/>
+                                    </option>
+                                </t>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="btn-group w-100">
+                                <button type="submit" class="btn btn-secondary">
+                                    <i class="fa fa-search"/> Filtrer
+                                </button>
+                                <a href="/expenses" class="btn btn-light">
+                                    <i class="fa fa-refresh"/> Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tableau des dépenses avec scrolling -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <t t-if="not expenses">
+                        <div class="text-center py-5">
+                            <i class="fa fa-receipt fa-3x text-muted mb-3"/>
+                            <h4>Aucune dépense trouvée</h4>
+                            <p class="text-muted">Commencez par créer votre première dépense</p>
+                            <a href="/expenses/new" class="btn btn-primary">Créer une dépense</a>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <!-- Container avec scrolling pour la table -->
+                        <div class="expense-list-container">
+                            <table class="table table-hover table-expenses mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Activité</th>
+                                        <th>Catégorie</th>
+                                        <th>Montant</th>
+                                        <th>État</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="expenses" t-as="expense">
+                                        <tr>
+                                            <td>
+                                                <t t-esc="expense.date" t-options="{'widget': 'date'}"/>
+                                            </td>
+                                            <td>
+                                                <a t-att-href="'/expenses/%s' % expense.id">
+                                                    <div class="expense-description" t-att-title="expense.name">
+                                                        <t t-esc="expense.name"/>
+                                                    </div>
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <div class="expense-description" t-att-title="expense.activity_id.display_name">
+                                                    <t t-esc="expense.activity_id.display_name"/>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">
+                                                    <t t-esc="expense.category_id.name"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <strong class="text-primary">
+                                                    <t t-esc="expense.amount" t-options="{'widget': 'monetary', 'display_currency': expense.currency_id}"/>
+                                                </strong>
+                                            </td>
+                                            <td>
+                                                <span t-att-class="'badge %s' % ('bg-success' if expense.state == 'approved' else 'bg-warning' if expense.state == 'submitted' else 'bg-danger' if expense.state == 'rejected' else 'bg-secondary')">
+                                                    <t t-esc="dict(expense._fields['state'].selection)[expense.state]"/>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a t-att-href="'/expenses/%s' % expense.id" 
+                                                       class="btn btn-sm btn-outline-primary">
+                                                        <i class="fa fa-eye"/> Voir
+                                                    </a>
+                                                    <t t-if="expense.state in ['draft', 'rejected']">
+                                                        <a t-att-href="'/expenses/%s/edit' % expense.id" 
+                                                           class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fa fa-edit"/> Modifier
+                                                        </a>
+                                                    </t>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div class="card-footer">
+                            <t t-call="website.pager"/>
+                        </div>
+                    </t>
+                </div>
+            </div>
+            
+            <!-- JavaScript corrigé pour Odoo 17 -->
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Auto-resize pour les textarea
+                    function autoResize(textarea) {
+                        if (textarea) {
+                            textarea.style.height = 'auto';
+                            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+                        }
+                    }
+                    
+                    // Smooth scroll pour les éléments avec beaucoup de contenu
+                    const scrollableElements = document.querySelectorAll('.form-select, .form-control');
+                    scrollableElements.forEach(function(element) {
+                        element.addEventListener('focus', function() {
+                            element.scrollTop = 0;
+                        });
+                    });
+
+                    // Scroll automatique vers les erreurs
+                    function scrollToError() {
+                        const firstError = document.querySelector('.is-invalid, .alert-danger');
+                        if (firstError) {
+                            firstError.scrollIntoView({ 
+                                behavior: 'smooth', 
+                                block: 'center' 
+                            });
+                        }
+                    }
+                    
+                    // Appeler au chargement si erreurs présentes
+                    scrollToError();
+                    
+                    // Amélioration de la navigation avec scroll
+                    const expenseLinks = document.querySelectorAll('a[href*="/expenses"]');
+                    expenseLinks.forEach(function(link) {
+                        link.addEventListener('click', function() {
+                            // Sauvegarder la position de scroll
+                            sessionStorage.setItem('expenseScrollY', window.scrollY.toString());
+                        });
+                    });
+                    
+                    // Restaurer la position de scroll si on revient
+                    const savedScrollY = sessionStorage.getItem('expenseScrollY');
+                    if (savedScrollY &amp;&amp; window.location.pathname.includes('/expenses')) {
+                        window.scrollTo(0, parseInt(savedScrollY));
+                        sessionStorage.removeItem('expenseScrollY');
+                    }
+                });
+            </script>
+        </t>
+    </template>
+
+    <!-- Formulaire de dépense avec scrolling amélioré -->
+    <template id="expense_form_template" name="Formulaire de Dépense">
+        <t t-call="activity_financial.expense_base_template">
+            <t t-set="page_title" t-value="'Modifier la Dépense' if edit_mode else 'Nouvelle Dépense'"/>
+            
+            <div class="row">
+                <div class="col-lg-8 offset-lg-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4>
+                                <t t-if="edit_mode">
+                                    <i class="fa fa-edit"/> Modifier la Dépense
+                                </t>
+                                <t t-else="">
+                                    <i class="fa fa-plus"/> Nouvelle Dépense
+                                </t>
+                            </h4>
+                        </div>
+                        <div class="card-body">
+                            <!-- Container avec scrolling pour le formulaire -->
+                            <div class="expense-form-container">
+                                <form t-att-action="'/expenses/%s/update' % expense.id if edit_mode else '/expenses/create'" 
+                                      method="post" enctype="multipart/form-data" id="expenseForm">
+                                    
+                                    <!-- Description -->
+                                    <div class="mb-3">
+                                        <label for="name" class="form-label required">Description de la dépense</label>
+                                        <textarea class="form-control" name="name" id="name" rows="2"
+                                                  placeholder="Ex: Repas client, Transport, Matériel..." required="required"><t t-if="edit_mode" t-esc="expense.name"/></textarea>
+                                    </div>
+
+                                    <!-- Activité -->
+                                    <div class="mb-3">
+                                        <label for="activity_id" class="form-label required">Activité</label>
+                                        <select name="activity_id" id="activity_id" class="form-select" required="required">
+                                            <option value="">Sélectionner une activité...</option>
+                                            <t t-foreach="activities" t-as="activity">
+                                                <option t-att-value="activity.id" 
+                                                        t-att-selected="(edit_mode and activity.id == expense.activity_id.id) or (not edit_mode and activity.id == int(default_activity_id or 0))"
+                                                        t-att-title="activity.display_name">
+                                                    <t t-esc="activity.display_name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Montant -->
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="amount" class="form-label required">Montant</label>
+                                                <div class="input-group">
+                                                    <input type="number" step="0.01" class="form-control" 
+                                                           name="amount" id="amount" 
+                                                           t-att-value="expense.amount if edit_mode else ''" 
+                                                           placeholder="0.00" required="required"/>
+                                                    <span class="input-group-text" id="currency-symbol">CFA</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Date -->
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="date" class="form-label required">Date</label>
+                                                <input type="date" class="form-control" name="date" id="date" 
+                                                       t-att-value="expense.date if edit_mode else today" 
+                                                       required="required"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Catégorie -->
+                                    <div class="mb-3">
+                                        <label for="category_id" class="form-label required">Catégorie</label>
+                                        <select name="category_id" id="category_id" class="form-select" required="required">
+                                            <option value="">Sélectionner une catégorie...</option>
+                                            <t t-foreach="categories" t-as="category">
+                                                <option t-att-value="category.id" 
+                                                        t-att-data-require-receipt="category.require_receipt"
+                                                        t-att-selected="edit_mode and category.id == expense.category_id.id"
+                                                        t-att-title="category.name">
+                                                    <t t-esc="category.name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Fournisseur -->
+                                    <div class="mb-3">
+                                        <label for="partner_id" class="form-label">Fournisseur</label>
+                                        <select name="partner_id" id="partner_id" class="form-select">
+                                            <option value="">Aucun fournisseur spécifique</option>
+                                            <t t-foreach="partners" t-as="partner">
+                                                <option t-att-value="partner.id" 
+                                                        t-att-selected="edit_mode and expense.partner_id and partner.id == expense.partner_id.id"
+                                                        t-att-title="partner.name">
+                                                    <t t-esc="partner.name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Justificatifs avec scrolling -->
+                                    <div class="mb-3">
+                                        <label for="attachments" class="form-label">Justificatifs</label>
+                                        <div id="receipt-required-warning" class="alert alert-info d-none">
+                                            <i class="fa fa-info-circle"/> Un justificatif est obligatoire pour cette catégorie
+                                        </div>
+                                        
+                                        <!-- Fichiers existants avec scrolling -->
+                                        <t t-if="edit_mode and expense.attachment_ids">
+                                            <div class="mb-3">
+                                                <label class="text-muted">Fichiers actuels:</label>
+                                                <div class="attachments-container">
+                                                    <div class="list-group">
+                                                        <t t-foreach="expense.attachment_ids" t-as="attachment">
+                                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                                <span>
+                                                                    <i class="fa fa-file"/> <t t-esc="attachment.name"/>
+                                                                </span>
+                                                                <button type="button" class="btn btn-sm btn-outline-danger delete-attachment" 
+                                                                        t-att-data-attachment-id="attachment.id">
+                                                                    <i class="fa fa-trash"/>
+                                                                </button>
+                                                            </div>
+                                                        </t>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                        
+                                        <!-- Upload de nouveaux fichiers -->
+                                        <div class="mb-3">
+                                            <input type="file" class="form-control" name="attachment_1" 
+                                                   id="attachment_1" accept="image/*,.pdf,.doc,.docx" multiple="multiple"/>
+                                            <div class="form-text">
+                                                Formats acceptés: PDF, images, documents Word.
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Notes avec scrolling -->
+                                    <div class="mb-3">
+                                        <label for="notes" class="form-label">Notes complémentaires</label>
+                                        <textarea class="form-control" name="notes" id="notes" rows="4" 
+                                                  placeholder="Informations supplémentaires..."
+                                                  style="resize: vertical; max-height: 200px;"><t t-if="edit_mode" t-esc="expense.notes"/></textarea>
+                                        <div class="form-text">Le champ se redimensionne automatiquement</div>
+                                    </div>
+
+                                    <!-- Boutons d'action -->
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <a href="/expenses" class="btn btn-secondary">
+                                            <i class="fa fa-times"/> Annuler
+                                        </a>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fa fa-save"/> 
+                                            <t t-if="edit_mode">Mettre à jour</t>
+                                            <t t-else="">Créer</t>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JavaScript amélioré pour Odoo 17 -->
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const notesTextarea = document.getElementById('notes');
+                    const categorySelect = document.getElementById('category_id');
+                    const activitySelect = document.getElementById('activity_id');
+                    const receiptWarning = document.getElementById('receipt-required-warning');
+                    
+                    // Auto-resize pour le textarea des notes
+                    function autoResize(textarea) {
+                        if (textarea) {
+                            textarea.style.height = 'auto';
+                            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+                        }
+                    }
+                    
+                    if (notesTextarea) {
+                        notesTextarea.addEventListener('input', function() {
+                            autoResize(this);
+                        });
+                        
+                        // Initialiser la taille du textarea
+                        autoResize(notesTextarea);
+                    }
+
+                    // Gestion de l'obligation de justificatif
+                    if (categorySelect &amp;&amp; receiptWarning) {
+                        categorySelect.addEventListener('change', function() {
+                            const selectedOption = this.options[this.selectedIndex];
+                            const requireReceipt = selectedOption.getAttribute('data-require-receipt') === 'True';
+                            
+                            if (requireReceipt) {
+                                receiptWarning.classList.remove('d-none');
+                                receiptWarning.style.display = 'block';
+                            } else {
+                                receiptWarning.classList.add('d-none');
+                            }
+                        });
+                    }
+
+                    // Mise à jour du symbole de devise
+                    if (activitySelect) {
+                        activitySelect.addEventListener('change', function() {
+                            const activityId = this.value;
+                            if (activityId) {
+                                // Simulation de mise à jour de devise
+                                // Dans un vrai environnement, vous feriez un appel AJAX
+                                const currencySymbol = document.getElementById('currency-symbol');
+                                if (currencySymbol) {
+                                    // Par défaut, garder CFA, vous pourrez adapter selon vos données
+                                    currencySymbol.textContent = 'CFA';
+                                }
+                            }
+                        });
+                    }
+                });
+            </script>
+        </t>
+    </template>
+
+    <!-- Détail d'une dépense avec scrolling amélioré -->
+    <template id="expense_detail_template" name="Détail de la Dépense">
+        <t t-call="activity_financial.expense_base_template">
+            <t t-set="page_title" t-value="expense.name"/>
+            
+            <!-- Messages flash -->
+            <div class="flash-messages">
+                <t t-if="flash_message">
+                    <div t-att-class="'alert alert-%s alert-dismissible fade show' % flash_message['type']">
+                        <t t-esc="flash_message['text']"/>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                </t>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <!-- Informations principales avec scrolling -->
+                    <div class="card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">
+                                <div class="expense-description" style="max-width: 400px;" t-att-title="expense.name">
+                                    <t t-esc="expense.name"/>
+                                </div>
+                            </h4>
+                            <span t-att-class="'badge fs-6 %s' % ('bg-success' if expense.state == 'approved' else 'bg-warning' if expense.state == 'submitted' else 'bg-danger' if expense.state == 'rejected' else 'bg-secondary')">
+                                <t t-esc="dict(expense._fields['state'].selection)[expense.state]"/>
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Activité:</strong> 
+                                        <span class="expense-description" t-att-title="expense.activity_id.display_name">
+                                            <t t-esc="expense.activity_id.display_name"/>
+                                        </span>
+                                    </p>
+                                    <p><strong>Catégorie:</strong> <t t-esc="expense.category_id.name"/></p>
+                                    <p><strong>Date:</strong> <t t-esc="expense.date" t-options="{'widget': 'date'}"/></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Montant:</strong> 
+                                        <span class="text-primary h5">
+                                            <t t-esc="expense.amount" t-options="{'widget': 'monetary', 'display_currency': expense.currency_id}"/>
+                                        </span>
+                                    </p>
+                                    <t t-if="expense.partner_id">
+                                        <p><strong>Fournisseur:</strong> 
+                                            <span class="expense-description" t-att-title="expense.partner_id.name">
+                                                <t t-esc="expense.partner_id.name"/>
+                                            </span>
+                                        </p>
+                                    </t>
+                                    <p><strong>Saisi par:</strong> <t t-esc="expense.user_id.name"/></p>
+                                </div>
+                            </div>
+                            
+                            <t t-if="expense.notes">
+                                <hr/>
+                                <div>
+                                    <strong>Notes:</strong>
+                                    <div class="notes-display mt-2">
+                                        <t t-esc="expense.notes"/>
+                                    </div>
+                                </div>
+                            </t>
+                            
+                            <t t-if="expense.rejection_reason">
+                                <hr/>
+                                <div class="alert alert-danger">
+                                    <strong>Raison du rejet:</strong>
+                                    <div class="notes-display mt-2 bg-white">
+                                        <t t-esc="expense.rejection_reason"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Justificatifs avec scrolling amélioré -->
+                    <t t-if="expense.attachment_ids">
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5><i class="fa fa-paperclip"/> Justificatifs (<t t-esc="len(expense.attachment_ids)"/>)</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="attachments-container">
+                                    <div class="row g-3">
+                                        <t t-foreach="expense.attachment_ids" t-as="attachment">
+                                            <div class="col-md-4 col-sm-6">
+                                                <div class="card h-100">
+                                                    <div class="card-body text-center p-3">
+                                                        <t t-if="attachment.mimetype and 'image' in attachment.mimetype">
+                                                            <div style="height: 120px; overflow: hidden; border-radius: 0.375rem;">
+                                                                <img t-att-src="'/web/image/%s' % attachment.id" 
+                                                                     class="img-fluid" 
+                                                                     style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;"
+                                                                     t-att-onclick="'openImageModal(\'/web/image/%s\')' % attachment.id"/>
+                                                            </div>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <i class="fa fa-file fa-3x text-muted mb-2"/>
+                                                        </t>
+                                                        <p class="card-text small mb-2" t-att-title="attachment.name">
+                                                            <t t-esc="attachment.name"/>
+                                                        </p>
+                                                        <a t-att-href="'/web/content/%s?download=true' % attachment.id" 
+                                                           class="btn btn-sm btn-outline-primary w-100">
+                                                            <i class="fa fa-download"/> Télécharger
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Sidebar avec scrolling -->
+                <div class="col-lg-4">
+                    <div class="expense-sidebar">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fa fa-cogs"/> Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                <t t-if="expense.state == 'draft'">
+                                    <a t-att-href="'/expenses/%s/edit' % expense.id" 
+                                       class="btn btn-warning w-100 mb-2">
+                                        <i class="fa fa-edit"/> Modifier
+                                    </a>
+                                    
+                                    <form t-att-action="'/expenses/%s/submit' % expense.id" method="post" class="mb-2">
+                                        <button type="submit" class="btn btn-success w-100"
+                                                t-att-disabled="not expense.receipt_validated and expense.category_id.require_receipt">
+                                            <i class="fa fa-paper-plane"/> Soumettre
+                                        </button>
+                                    </form>
+                                    
+                                    <form t-att-action="'/expenses/%s/delete' % expense.id" method="post" 
+                                          onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette dépense ?')">
+                                        <button type="submit" class="btn btn-danger w-100">
+                                            <i class="fa fa-trash"/> Supprimer
+                                        </button>
+                                    </form>
+                                </t>
+                                
+                                <t t-if="expense.state == 'rejected'">
+                                    <a t-att-href="'/expenses/%s/edit' % expense.id" 
+                                       class="btn btn-warning w-100 mb-2">
+                                        <i class="fa fa-edit"/> Corriger et Resoumettre
+                                    </a>
+                                </t>
+                                
+                                <t t-if="expense.state == 'submitted'">
+                                    <div class="alert alert-info">
+                                        <i class="fa fa-clock-o"/> En attente d'approbation
+                                    </div>
+                                </t>
+                                
+                                <t t-if="expense.state == 'approved'">
+                                    <div class="alert alert-success">
+                                        <i class="fa fa-check"/> Approuvée
+                                        <t t-if="expense.approved_by">
+                                            <br/><small>par <t t-esc="expense.approved_by.name"/></small>
+                                        </t>
+                                        <t t-if="expense.approved_date">
+                                            <br/><small>le <t t-esc="expense.approved_date" t-options="{'widget': 'datetime'}"/></small>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Informations sur l'activité avec scrolling -->
+                        <div class="card mt-4">
+                            <div class="card-header">
+                                <h5><i class="fa fa-project-diagram"/> Activité</h5>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="expense-description" t-att-title="expense.activity_id.display_name">
+                                    <t t-esc="expense.activity_id.display_name"/>
+                                </h6>
+                                <div class="notes-display small mt-2">
+                                    <t t-if="expense.activity_id.description" t-esc="expense.activity_id.description"/>
+                                    <t t-else="">
+                                        <em class="text-muted">Aucune description disponible</em>
+                                    </t>
+                                </div>
+                                <p class="mt-3">
+                                    <strong>Responsable:</strong> 
+                                    <span class="expense-description" t-att-title="expense.activity_id.responsible_id.name">
+                                        <t t-esc="expense.activity_id.responsible_id.name"/>
+                                    </span>
+                                </p>
+                                <p>
+                                    <strong>Période:</strong><br/>
+                                    <small>
+                                        <t t-esc="expense.activity_id.start_date" t-options="{'widget': 'date'}"/>
+                                        <t t-if="expense.activity_id.end_date">
+                                            - <t t-esc="expense.activity_id.end_date" t-options="{'widget': 'date'}"/>
+                                        </t>
+                                        <t t-else="">
+                                            - <em>En cours</em>
+                                        </t>
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal pour agrandir les images -->
+            <div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="imageModalLabel">Justificatif</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <img id="modalImage" class="img-fluid" style="max-height: 70vh;" alt="Justificatif"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JavaScript pour les images et scrolling -->
+            <script>
+                // Fonction pour ouvrir les images en modal
+                function openImageModal(src) {
+                    const modalImage = document.getElementById('modalImage');
+                    const imageModal = document.getElementById('imageModal');
+                    
+                    if (modalImage &amp;&amp; imageModal) {
+                        modalImage.src = src;
+                        const modal = new bootstrap.Modal(imageModal);
+                        modal.show();
+                    }
+                }
+
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Smooth scrolling pour les ancres
+                    const anchorLinks = document.querySelectorAll('a[href^="#"]');
+                    anchorLinks.forEach(function(link) {
+                        link.addEventListener('click', function(event) {
+                            const targetId = this.getAttribute('href').substring(1);
+                            const target = document.getElementById(targetId);
+                            
+                            if (target) {
+                                event.preventDefault();
+                                target.scrollIntoView({ 
+                                    behavior: 'smooth',
+                                    block: 'start'
+                                });
+                            }
+                        });
+                    });
+
+                    // Gestion des boutons de suppression d'attachments
+                    const deleteButtons = document.querySelectorAll('.delete-attachment');
+                    deleteButtons.forEach(function(button) {
+                        button.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            const attachmentId = this.getAttribute('data-attachment-id');
+                            
+                            if (confirm('Êtes-vous sûr de vouloir supprimer ce fichier ?')) {
+                                // Ici vous pouvez ajouter l'appel AJAX pour supprimer l'attachment
+                                // Pour l'instant, on cache juste l'élément
+                                const listItem = this.closest('.list-group-item');
+                                if (listItem) {
+                                    listItem.style.transition = 'opacity 0.3s ease';
+                                    listItem.style.opacity = '0';
+                                    setTimeout(function() {
+                                        listItem.remove();
+                                    }, 300);
+                                }
+                            }
+                        });
+                    });
+                });
+            </script>
+        </t>
+    </template>
+
+    <!-- Template d'erreur -->
+    <template id="expense_error_template" name="Erreur Dépense">
+        <t t-call="activity_financial.expense_base_template">
+            <t t-set="page_title">Erreur</t>
+            
+            <div class="row">
+                <div class="col-md-6 offset-md-3">
+                    <div class="alert alert-danger text-center">
+                        <i class="fa fa-exclamation-triangle fa-3x mb-3"/>
+                        <h4>Une erreur est survenue</h4>
+                        <div class="notes-display">
+                            <p><t t-esc="error"/></p>
+                        </div>
+                        <a href="/expenses" class="btn btn-primary">
+                            <i class="fa fa-arrow-left"/> Retour à la liste
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Template quand aucune activité disponible -->
+    <template id="no_activities_template" name="Aucune Activité">
+        <t t-call="activity_financial.expense_base_template">
+            <t t-set="page_title">Aucune Activité</t>
+            
+            <div class="row">
+                <div class="col-md-6 offset-md-3">
+                    <div class="alert alert-info text-center">
+                        <i class="fa fa-info-circle fa-3x mb-3"/>
+                        <h4>Aucune activité disponible</h4>
+                        <div class="notes-display">
+                            <p>Vous devez avoir accès à au moins une activité confirmée ou active pour créer une dépense.</p>
+                            <p><small class="text-muted">Contactez votre administrateur si vous pensez que c'est une erreur.</small></p>
+                        </div>
+                        <a href="/expenses" class="btn btn-primary">
+                            <i class="fa fa-arrow-left"/> Retour à la liste
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Menu dans le header du site -->
+    <template id="expense_menu_alt" inherit_id="website.layout">
+        <xpath expr="//header[@id='top']//ul[contains(@class, 'navbar-nav')]" position="inside">
+            <li class="nav-item dropdown" t-if="request.env.user.has_group('base.group_user')">
+                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa fa-money"/> Finances
+                </a>
+                <!-- Dropdown avec scrolling si beaucoup d'éléments -->
+                <ul class="dropdown-menu" style="max-height: 400px; overflow-y: auto;">
+                    <li><a class="dropdown-item" href="/expenses">
+                        <i class="fa fa-receipt"/> Mes Dépenses
+                    </a></li>
+                    <li><a class="dropdown-item" href="/expenses/new">
+                        <i class="fa fa-plus"/> Nouvelle Dépense
+                    </a></li>
+                    <li><hr class="dropdown-divider"/></li>
+                    <li><a class="dropdown-item" href="/expenses/export">
+                        <i class="fa fa-download"/> Export
+                    </a></li>
+                    <li><a class="dropdown-item" href="/expenses/stats">
+                        <i class="fa fa-chart-bar"/> Statistiques
+                    </a></li>
+                </ul>
+            </li>
+        </xpath>
+    </template>
+</odoo>

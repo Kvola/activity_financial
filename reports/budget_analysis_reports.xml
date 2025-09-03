@@ -1,0 +1,624 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Rapport PDF principal -->
+    <record id="action_budget_analysis_report" model="ir.actions.report">
+        <field name="name">Rapport d'Analyse Budgétaire</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">budget_analysis_advanced.budget_analysis_report_template</field>
+        <field name="report_file">budget_analysis_advanced.budget_analysis_report_template</field>
+        <field name="binding_model_id" ref="model_budget_analysis_wizard"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+    <!-- Template principal du rapport -->
+    <template id="budget_analysis_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="budget_analysis_advanced.budget_analysis_document" t-lang="doc.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- Document principal -->
+    <template id="budget_analysis_document">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <!-- En-tête du rapport -->
+                <div class="oe_structure"/>
+                
+                <div class="row">
+                    <div class="col-12">
+                        <h2 class="text-center" style="color: #1f4e79; border-bottom: 3px solid #1f4e79; padding-bottom: 10px;">
+                            RAPPORT D'ANALYSE BUDGÉTAIRE
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td><strong>Type d'analyse :</strong></td>
+                                <td><span t-field="doc.analysis_type" t-options="{'widget': 'selection'}"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Période :</strong></td>
+                                <td><span t-field="doc.date_from"/> - <span t-field="doc.date_to"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Activités :</strong></td>
+                                <td>
+                                    <t t-if="doc.activity_ids">
+                                        <span t-esc="len(doc.activity_ids)"/> sélectionnées
+                                    </t>
+                                    <t t-else="">
+                                        Toutes les activités
+                                    </t>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td><strong>Date de génération :</strong></td>
+                                <td><span t-esc="datetime.datetime.now().strftime('%d/%m/%Y %H:%M')"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Utilisateur :</strong></td>
+                                <td><span t-field="doc.create_uid.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Société :</strong></td>
+                                <td><span t-field="doc.env.company.name"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Résumé exécutif -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h3 style="color: #2c5aa0; border-left: 5px solid #2c5aa0; padding-left: 10px;">
+                            RÉSUMÉ EXÉCUTIF
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <table class="table table-striped">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>Métrique</th>
+                                    <th class="text-right">Valeur</th>
+                                    <th>Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Budget Total Alloué</strong></td>
+                                    <td class="text-right">
+                                        <span t-esc="'{:,.2f} CFA'.format(analysis_data.get('total_budget', 0))"/>
+                                    </td>
+                                    <td><span class="badge badge-info">Référence</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Montant Total Dépensé</strong></td>
+                                    <td class="text-right">
+                                        <span t-esc="'{:,.2f} CFA'.format(analysis_data.get('total_spent', 0))"/>
+                                    </td>
+                                    <td>
+                                        <t t-set="utilization" t-value="(analysis_data.get('total_spent', 0) / analysis_data.get('total_budget', 1)) * 100"/>
+                                        <t t-if="utilization > 100">
+                                            <span class="badge badge-danger">Dépassé</span>
+                                        </t>
+                                        <t t-elif="utilization > 90">
+                                            <span class="badge badge-warning">Attention</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge badge-success">Normal</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Écart Total</strong></td>
+                                    <td class="text-right">
+                                        <span t-esc="'{:+,.2f} CFA'.format(analysis_data.get('total_variance', 0))"/>
+                                    </td>
+                                    <td>
+                                        <t t-if="analysis_data.get('total_variance', 0) &lt; 0">
+                                            <span class="badge badge-danger">Dépassement</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge badge-success">Conforme</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Taux d'Utilisation</strong></td>
+                                    <td class="text-right">
+                                        <span t-esc="'{:.1f}%'.format(analysis_data.get('kpis', {}).get('budget_utilization', 0))"/>
+                                    </td>
+                                    <td>
+                                        <t t-set="util_rate" t-value="analysis_data.get('kpis', {}).get('budget_utilization', 0)"/>
+                                        <t t-if="util_rate > 100">
+                                            <span class="badge badge-danger">Critique</span>
+                                        </t>
+                                        <t t-elif="util_rate > 90">
+                                            <span class="badge badge-warning">Élevé</span>
+                                        </t>
+                                        <t t-elif="util_rate > 70">
+                                            <span class="badge badge-success">Optimal</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge badge-info">Faible</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Saut de page pour les détails -->
+                <div style="page-break-before: always;"/>
+
+                <!-- Analyse détaillée selon le type -->
+                <div class="row">
+                    <div class="col-12">
+                        <h3 style="color: #2c5aa0; border-left: 5px solid #2c5aa0; padding-left: 10px;">
+                            ANALYSE DÉTAILLÉE
+                        </h3>
+                    </div>
+                </div>
+
+                <!-- Analyse par variance -->
+                <t t-if="doc.analysis_type == 'variance' and doc.include_details">
+                    <div class="row">
+                        <div class="col-12">
+                            <h4>Analyse des Écarts Budgétaires</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Activité</th>
+                                        <th>Catégorie</th>
+                                        <th class="text-right">Budget</th>
+                                        <th class="text-right">Dépensé</th>
+                                        <th class="text-right">Écart</th>
+                                        <th class="text-right">Écart %</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="analysis_data.get('budgets', [])" t-as="budget">
+                                        <tr t-att-class="'table-danger' if budget.variance &lt; 0 else 'table-success' if budget.variance > budget.amount * 0.1 else ''">
+                                            <td><span t-field="budget.activity_id.name"/></td>
+                                            <td><span t-field="budget.category_id.name"/></td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(budget.amount)"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(budget.spent_amount)"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+,.2f} CFA'.format(budget.variance)"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+.1f}%'.format(budget.variance_percent)"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="budget.variance &lt; 0">
+                                                    <span class="badge badge-danger">Dépassé</span>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="badge badge-success">OK</span>
+                                                </t>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Analyse par catégorie -->
+                <t t-if="doc.analysis_type == 'category' and 'category_analysis' in analysis_data">
+                    <div class="row">
+                        <div class="col-12">
+                            <h4>Répartition par Catégorie</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Catégorie</th>
+                                        <th class="text-right">Budget</th>
+                                        <th class="text-right">Dépensé</th>
+                                        <th class="text-right">Écart</th>
+                                        <th class="text-right">Efficacité %</th>
+                                        <th class="text-right">Nb Budgets</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="analysis_data['category_analysis'].items()" t-as="category_item">
+                                        <t t-set="category_name" t-value="category_item[0]"/>
+                                        <t t-set="category_data" t-value="category_item[1]"/>
+                                        <tr>
+                                            <td><strong t-esc="category_name"/></td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(category_data['budgeted'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(category_data['spent'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+,.2f} CFA'.format(category_data['variance'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:.1f}%'.format(category_data['efficiency'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="category_data['count']"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Analyse de performance -->
+                <t t-if="doc.analysis_type == 'performance' and 'performance_analysis' in analysis_data">
+                    <div class="row">
+                        <div class="col-12">
+                            <h4>Indicateurs de Performance</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Activité</th>
+                                        <th class="text-right">ROI %</th>
+                                        <th class="text-right">Revenus</th>
+                                        <th class="text-right">Dépenses</th>
+                                        <th class="text-right">Résultat Net</th>
+                                        <th class="text-right">Marge %</th>
+                                        <th>Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="analysis_data['performance_analysis'].values()" t-as="perf_data">
+                                        <tr>
+                                            <td><span t-esc="perf_data['name']"/></td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+.1f}%'.format(perf_data['roi'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(perf_data['total_revenue'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(perf_data['total_expense'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+,.2f} CFA'.format(perf_data['net_result'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+.1f}%'.format(perf_data['profit_margin'])"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="perf_data['roi'] > 20">
+                                                    <span class="badge badge-success">Excellente</span>
+                                                </t>
+                                                <t t-elif="perf_data['roi'] > 10">
+                                                    <span class="badge badge-info">Bonne</span>
+                                                </t>
+                                                <t t-elif="perf_data['roi'] > 0">
+                                                    <span class="badge badge-warning">Correcte</span>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="badge badge-danger">Déficitaire</span>
+                                                </t>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Analyse des tendances -->
+                <t t-if="doc.analysis_type == 'trend' and 'trend_analysis' in analysis_data">
+                    <div class="row">
+                        <div class="col-12">
+                            <h4>Évolution Temporelle</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Période</th>
+                                        <th class="text-right">Budget</th>
+                                        <th class="text-right">Dépensé</th>
+                                        <th class="text-right">Écart</th>
+                                        <th class="text-right">Transactions</th>
+                                        <th>Tendance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="sorted(analysis_data['trend_analysis'].items())" t-as="trend_item">
+                                        <t t-set="period" t-value="trend_item[0]"/>
+                                        <t t-set="trend_data" t-value="trend_item[1]"/>
+                                        <tr>
+                                            <td><span t-esc="period"/></td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(trend_data.get('budgeted', 0))"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(trend_data['spent'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:+,.2f} CFA'.format(trend_data.get('variance', 0))"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="trend_data['count']"/>
+                                            </td>
+                                            <td>
+                                                <t t-set="variance_pct" t-value="(trend_data.get('variance', 0) / trend_data.get('budgeted', 1)) * 100 if trend_data.get('budgeted', 0) > 0 else 0"/>
+                                                <t t-if="variance_pct &lt; -10">
+                                                    <span class="badge badge-danger">↗ Hausse</span>
+                                                </t>
+                                                <t t-elif="variance_pct > 10">
+                                                    <span class="badge badge-success">↘ Baisse</span>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="badge badge-info">→ Stable</span>
+                                                </t>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Prévisions -->
+                <t t-if="doc.analysis_type == 'forecast' and 'forecast_analysis' in analysis_data">
+                    <div class="row">
+                        <div class="col-12">
+                            <h4>Prévisions Budgétaires</h4>
+                            <table class="table table-sm table-bordered">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Budget</th>
+                                        <th class="text-right">Taux Quotidien</th>
+                                        <th class="text-right">Budget Restant</th>
+                                        <th class="text-right">Jours Restants</th>
+                                        <th class="text-right">Projection</th>
+                                        <th>Risque</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="analysis_data['forecast_analysis'].values()" t-as="forecast">
+                                        <tr t-att-class="'table-danger' if forecast['risk_level'] == 'critique' else 'table-warning' if forecast['risk_level'] == 'élevé' else ''">
+                                            <td><span t-esc="forecast['budget_name']"/></td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA/j'.format(forecast['daily_burn_rate'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(forecast['remaining_budget'])"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <t t-if="forecast['days_until_exhaustion'] == float('inf')">
+                                                    <span>∞</span>
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-esc="'{:.0f} j'.format(forecast['days_until_exhaustion'])"/>
+                                                </t>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-esc="'{:,.2f} CFA'.format(forecast['projected_total'])"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="forecast['risk_level'] == 'critique'">
+                                                    <span class="badge badge-danger">Critique</span>
+                                                </t>
+                                                <t t-elif="forecast['risk_level'] == 'élevé'">
+                                                    <span class="badge badge-warning">Élevé</span>
+                                                </t>
+                                                <t t-elif="forecast['risk_level'] == 'moyen'">
+                                                    <span class="badge badge-info">Moyen</span>
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="badge badge-success">Faible</span>
+                                                </t>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Recommandations -->
+                <t t-if="doc.include_recommendations and 'recommendations' in analysis_data">
+                    <div style="page-break-before: always;"/>
+                    <div class="row">
+                        <div class="col-12">
+                            <h3 style="color: #2c5aa0; border-left: 5px solid #2c5aa0; padding-left: 10px;">
+                                RECOMMANDATIONS
+                            </h3>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <t t-foreach="analysis_data['recommendations']" t-as="recommendation">
+                                <div t-att-class="'alert alert-danger' if recommendation['priority'] == 'high' else 'alert alert-warning' if recommendation['priority'] == 'medium' else 'alert alert-info'" 
+                                     style="margin-bottom: 15px;">
+                                    <h5>
+                                        <t t-if="recommendation['priority'] == 'high'">
+                                            <i class="fa fa-exclamation-triangle"/> 
+                                        </t>
+                                        <t t-elif="recommendation['priority'] == 'medium'">
+                                            <i class="fa fa-exclamation-circle"/> 
+                                        </t>
+                                        <t t-else="">
+                                            <i class="fa fa-info-circle"/> 
+                                        </t>
+                                        <span t-esc="recommendation['title']"/>
+                                        <small class="text-muted">
+                                            - Priorité: <span t-esc="recommendation['priority'].title()"/>
+                                        </small>
+                                    </h5>
+                                    <p t-esc="recommendation['description']"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- KPIs détaillés -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <h3 style="color: #2c5aa0; border-left: 5px solid #2c5aa0; padding-left: 10px;">
+                            INDICATEURS CLÉS
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-12">
+                        <div class="row">
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-header bg-primary text-white">
+                                        <strong>Utilisation Budget</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <h4 t-esc="'{:.1f}%'.format(analysis_data.get('kpis', {}).get('budget_utilization', 0))"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-header bg-info text-white">
+                                        <strong>Écart Moyen</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <h4 t-esc="'{:.1f}%'.format(analysis_data.get('kpis', {}).get('average_variance', 0))"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-header bg-warning text-white">
+                                        <strong>Budgets Dépassés</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <h4 t-esc="analysis_data.get('kpis', {}).get('exceeded_budgets_count', 0)"/>
+                                        <small t-esc="'({:.1f}%)'.format(analysis_data.get('kpis', {}).get('exceeded_budgets_percent', 0))"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3">
+                                <div class="card text-center">
+                                    <div class="card-header bg-success text-white">
+                                        <strong>Activités</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        <h4 t-esc="analysis_data.get('kpis', {}).get('total_activities', 0)"/>
+                                        <small>analysées</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pied de page -->
+                <div class="row mt-5">
+                    <div class="col-12 text-center">
+                        <hr/>
+                        <p class="text-muted">
+                            <small>
+                                Rapport généré automatiquement le <span t-esc="datetime.datetime.now().strftime('%d/%m/%Y à %H:%M')"/>
+                                par l'Assistant d'Analyse Budgétaire Avancé
+                            </small>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="oe_structure"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- Template pour rapport simplifié -->
+    <template id="budget_analysis_simple_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <div class="page">
+                    <div class="oe_structure"/>
+                    
+                    <div class="row">
+                        <div class="col-12 text-center">
+                            <h2>Analyse Budgétaire Simplifiée</h2>
+                            <p><span t-field="doc.date_from"/> - <span t-field="doc.date_to"/></p>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <strong>Budget Total:</strong> <span t-esc="'{:,.2f} CFA'.format(analysis_data.get('total_budget', 0))"/>
+                        </div>
+                        <div class="col-6">
+                            <strong>Montant Dépensé:</strong> <span t-esc="'{:,.2f} CFA'.format(analysis_data.get('total_spent', 0))"/>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Écart:</strong> <span t-esc="'{:+,.2f} CFA'.format(analysis_data.get('total_variance', 0))"/>
+                        </div>
+                        <div class="col-6">
+                            <strong>Taux d'Utilisation:</strong> <span t-esc="'{:.1f}%'.format(analysis_data.get('kpis', {}).get('budget_utilization', 0))"/>
+                        </div>
+                    </div>
+
+                    <div class="oe_structure"/>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Action pour rapport simplifié -->
+    <record id="action_budget_analysis_simple_report" model="ir.actions.report">
+        <field name="name">Rapport Budgétaire Simplifié</field>
+        <field name="model">budget.analysis.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">budget_analysis_advanced.budget_analysis_simple_report</field>
+        <field name="report_file">budget_analysis_advanced.budget_analysis_simple_report</field>
+        <field name="binding_model_id" ref="model_budget_analysis_wizard"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_a4"/>
+    </record>
+
+    <!-- Format de papier personnalisé -->
+    <record id="paperformat_budget_analysis" model="report.paperformat">
+        <field name="name">Format Analyse Budgétaire</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">23</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+</odoo>

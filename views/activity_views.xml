@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste des activités -->
+    <record id="view_activity_tree" model="ir.ui.view">
+        <field name="name">activity.financial.tree</field>
+        <field name="model">activity.financial</field>
+        <field name="arch" type="xml">
+            <tree string="Activités" 
+                  decoration-success="state == 'active'"
+                  decoration-info="state == 'confirmed'"
+                  decoration-muted="state in ['closed', 'cancelled']">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="responsible_id" widget="many2one_avatar_user"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="total_revenue" widget="monetary"/>
+                <field name="total_expense" widget="monetary"/>
+                <field name="net_result" widget="monetary" 
+                       decoration-success="net_result > 0"
+                       decoration-danger="net_result &lt; 0"/>
+                <field name="budget_usage_percent" widget="percentage"/>
+                <field name="state" widget="badge" 
+                       decoration-success="state == 'active'"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'draft'"
+                       decoration-muted="state in ['closed', 'cancelled']"/>
+                <button string="Analyser" 
+                        name="%(action_budget_analysis_wizard)d" 
+                        type="action" 
+                        icon="fa-chart-line"
+                        context="{'default_activity_ids': [(6, 0, [active_id])]}"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue formulaire activité -->
+    <record id="view_activity_form" model="ir.ui.view">
+        <field name="name">activity.financial.form</field>
+        <field name="model">activity.financial</field>
+        <field name="arch" type="xml">
+            <form string="Activité">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirmer" 
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_start" type="object" string="Démarrer" 
+                            class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <button name="action_close" type="object" string="Fermer" 
+                            class="btn-primary" invisible="state not in ['confirmed', 'active']"/>
+                    <button name="action_cancel" type="object" string="Annuler" 
+                            invisible="state == 'closed'"/>
+                    <button name="action_reset_to_draft" type="object" string="Remettre en brouillon" 
+                            invisible="state not in ['cancelled']"/>
+
+                    <button string="Analyser Budget" 
+                        name="%(action_budget_analysis_wizard)d" 
+                        type="action" 
+                        class="btn-secondary"
+                        context="{'default_activity_ids': [(6, 0, [active_id])]}"/>
+
+                    <field name="state" widget="statusbar" 
+                           statusbar_visible="draft,confirmed,active,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_revenues" type="object" 
+                                class="oe_stat_button" icon="fa-money">
+                            <field name="revenue_count" widget="statinfo" string="Revenus"/>
+                        </button>
+                        <button name="action_view_expenses" type="object" 
+                                class="oe_stat_button" icon="fa-credit-card">
+                            <field name="expense_count" widget="statinfo" string="Dépenses"/>
+                        </button>
+                        <button name="action_view_budgets" type="object" 
+                                class="oe_stat_button" icon="fa-calculator">
+                            <field name="budget_count" widget="statinfo" string="Budgets"/>
+                        </button>
+                    </div>
+                    
+                    <widget name="web_ribbon" title="Fermée" bg_color="bg-danger" 
+                            invisible="state != 'closed'"/>
+                    <widget name="web_ribbon" title="Annulée" bg_color="bg-warning" 
+                            invisible="state != 'cancelled'"/>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="code" readonly="1" placeholder="Nouveau"/>
+                        </h1>
+                        <label for="name" class="oe_edit_only"/>
+                        <field name="name" placeholder="Nom de l'activité..."/>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="responsible_id" invisible="1" widget="many2one_avatar_user"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="currency_id" invisible="1" groups="base.group_multi_currency"/>
+                        </group>
+                        <group>
+                            <field name="total_revenue" widget="monetary"/>
+                            <field name="total_expense" widget="monetary"/>
+                            <field name="net_result" widget="monetary" 
+                                   class="text-success" invisible="net_result &lt;= 0"/>
+                            <field name="net_result" widget="monetary" 
+                                   class="text-danger" invisible="net_result &gt; 0"/>
+                            <field name="total_budget" widget="monetary"/>
+                            <field name="budget_usage_percent" widget="percentage"/>
+                        </group>
+                    </group>
+
+                    <field name="description" placeholder="Description de l'activité..."/>
+
+                    <notebook>
+                        <page string="Revenus" name="revenues">
+                            <field name="revenue_ids" context="{'default_activity_id': active_id}">
+                                <tree editable="bottom" decoration-success="amount > 1000">
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="category_id"/>
+                                    <field name="amount" widget="monetary" sum="Total"/>
+                                    <field name="partner_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                        
+                        <page string="Dépenses" name="expenses">
+                            <field name="expense_ids" context="{'default_activity_id': active_id}">
+                                <tree editable="bottom" 
+                                      decoration-warning="state == 'submitted'"
+                                      decoration-success="state == 'approved'"
+                                      decoration-danger="state == 'rejected'">
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="category_id"/>
+                                    <field name="amount" widget="monetary" sum="Total"/>
+                                    <field name="partner_id"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                        
+                        <page string="Budgets" name="budgets">
+                            <field name="budget_ids" context="{'default_activity_id': active_id}">
+                                <tree editable="bottom" 
+                                      decoration-danger="state == 'exceeded'"
+                                      decoration-warning="usage_percent >= 80">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="category_id"/>
+                                    <field name="amount" widget="monetary" sum="Budget Total"/>
+                                    <field name="spent_amount" widget="monetary" sum="Total Dépensé"/>
+                                    <field name="available_amount" widget="monetary"/>
+                                    <field name="usage_percent" widget="percentage"/>
+                                    <field name="variance" widget="monetary" 
+                                           decoration-danger="variance &lt; 0"
+                                           decoration-success="variance &gt; 0"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue kanban activités -->
+    <record id="view_activity_kanban" model="ir.ui.view">
+        <field name="name">activity.financial.kanban</field>
+        <field name="model">activity.financial</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="color"/>
+                <field name="state"/>
+                <field name="responsible_id"/>
+                <field name="total_revenue"/>
+                <field name="total_expense"/>
+                <field name="net_result"/>
+                <field name="budget_usage_percent"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_card oe_kanban_global_click 
+                                         #{record.state.raw_value == 'active' ? 'oe_kanban_color_9' : ''}
+                                         #{record.net_result.raw_value > 0 ? 'border-success' : 'border-danger'}">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="name"/>
+                                    </strong>
+                                    <div class="o_kanban_record_subtitle text-muted">
+                                        <field name="code"/>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_manage_button_section">
+                                    <a class="o_kanban_manage_toggle_button" href="#">
+                                        <i class="fa fa-ellipsis-v" role="img" aria-label="Manage" title="Manage"/>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div class="row mb-2">
+                                    <div class="col-6">
+                                        <span class="text-muted">Revenus:</span><br/>
+                                        <field name="total_revenue" widget="monetary"/>
+                                    </div>
+                                    <div class="col-6">
+                                        <span class="text-muted">Dépenses:</span><br/>
+                                        <field name="total_expense" widget="monetary"/>
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-12">
+                                        <span class="text-muted">Résultat Net:</span><br/>
+                                        <field name="net_result" widget="monetary"
+                                               t-attf-class="#{record.net_result.raw_value > 0 ? 'text-success' : 'text-danger'}"/>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar" 
+                                                 t-attf-class="#{record.budget_usage_percent.raw_value > 100 ? 'bg-danger' : 
+                                                              record.budget_usage_percent.raw_value > 80 ? 'bg-warning' : 'bg-success'}"
+                                                 t-attf-style="width: #{Math.min(100, record.budget_usage_percent.raw_value)}%"/>
+                                        </div>
+                                        <small class="text-muted">
+                                            Budget: <t t-esc="Math.round(record.budget_usage_percent.raw_value)"/>%
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <field name="responsible_id" widget="many2one_avatar_user"/>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <field name="state" widget="label_selection" 
+                                           options="{'classes': {'draft': 'secondary', 'confirmed': 'info', 
+                                                                'active': 'success', 'closed': 'dark', 'cancelled': 'warning'}}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Vue recherche -->
+    <record id="view_activity_search" model="ir.ui.view">
+        <field name="name">activity.financial.search</field>
+        <field name="model">activity.financial</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher Activités">
+                <field name="name" string="Nom"/>
+                <field name="code" string="Code"/>
+                <field name="responsible_id" string="Responsable"/>
+                
+                <filter string="Mes Activités" name="my_activities" 
+                        domain="[('responsible_id', '=', uid)]"/>
+                <filter string="Actives" name="active" 
+                        domain="[('state', '=', 'active')]"/>
+                <filter string="En retard" name="late" 
+                        domain="[('end_date', '&lt;', context_today()), ('state', 'in', ['active', 'confirmed'])]"/>
+                <separator/>
+                <filter string="Rentables" name="profitable" 
+                        domain="[('net_result', '>', 0)]"/>
+                <filter string="En perte" name="loss" 
+                        domain="[('net_result', '&lt;', 0)]"/>
+                <filter string="Budget dépassé" name="over_budget" 
+                        domain="[('budget_usage_percent', '>', 100)]"/>
+                <separator/>
+                <filter string="Ce mois" name="this_month" 
+                        domain="[('start_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                <filter string="Cette année" name="this_year" 
+                        domain="[('start_date', '&gt;=', context_today().strftime('%Y-01-01'))]"/>
+                
+                <group expand="0" string="Grouper par">
+                    <filter string="État" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Responsable" name="group_responsible" context="{'group_by': 'responsible_id'}"/>
+                    <filter string="Mois de début" name="group_start_month" context="{'group_by': 'start_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action principale -->
+    <record id="action_activity_financial" model="ir.actions.act_window">
+        <field name="name">Activités</field>
+        <field name="res_model">activity.financial</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="search_view_id" ref="view_activity_search"/>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre première activité !
+            </p>
+            <p>
+                Une activité vous permet de suivre les revenus, dépenses et budgets 
+                d'un projet ou d'une opération spécifique.
+            </p>
+        </field>
+    </record>
+</odoo>

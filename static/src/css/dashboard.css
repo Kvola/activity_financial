@@ -1,0 +1,437 @@
+/* =================== DASHBOARD SCROLLABLE - ODOO 17 =================== */
+
+/* Container principal */
+.o_activity_dashboard {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: #f8f9fa;
+    position: relative;
+}
+
+/* Container de scroll principal */
+.o_dashboard_scroll_container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* =================== EN-TÊTE FIXE =================== */
+
+.o_sticky_header {
+    position: sticky;
+    top: 0;
+    z-index: 102;
+    background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+    border-bottom: 1px solid #dee2e6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    backdrop-filter: blur(5px);
+    transition: all 0.3s ease;
+}
+
+.o_sticky_header.o_header_scrolled {
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    backdrop-filter: blur(10px);
+}
+
+.o_dashboard_controls .btn {
+    white-space: nowrap;
+    min-width: fit-content;
+}
+
+.o_dashboard_controls .form-select {
+    min-width: 150px;
+}
+
+/* =================== CONTENU SCROLLABLE =================== */
+
+.o_dashboard_content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px 0;
+    scroll-behavior: smooth;
+    position: relative;
+}
+
+/* Indicateur de progression de scroll */
+.o_dashboard_content::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, 
+        #007bff 0%, 
+        #007bff var(--scroll-progress, 0%), 
+        transparent var(--scroll-progress, 0%)
+    );
+    z-index: 101;
+    transition: background 0.1s ease;
+    margin-bottom: -3px;
+}
+
+/* =================== SCROLL PERSONNALISÉ =================== */
+
+.o_dashboard_content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.o_dashboard_content::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.05);
+    border-radius: 4px;
+}
+
+.o_dashboard_content::-webkit-scrollbar-thumb {
+    background: #007bff;
+    border-radius: 4px;
+    transition: background 0.2s ease;
+}
+
+.o_dashboard_content::-webkit-scrollbar-thumb:hover {
+    background: #0056b3;
+}
+
+/* Pour Firefox */
+.o_dashboard_content {
+    scrollbar-width: thin;
+    scrollbar-color: #007bff rgba(0,0,0,0.05);
+}
+
+/* =================== KPI SCROLLABLE HORIZONTAL =================== */
+
+.o_kpi_scroll_container {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    padding: 10px 0;
+    margin: 0 -15px;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+.o_kpi_scroll_container::-webkit-scrollbar {
+    height: 6px;
+}
+
+.o_kpi_scroll_container::-webkit-scrollbar-track {
+    background: rgba(0,0,0,0.05);
+    border-radius: 3px;
+}
+
+.o_kpi_scroll_container::-webkit-scrollbar-thumb {
+    background: #6c757d;
+    border-radius: 3px;
+}
+
+.o_kpi_scroll_container::-webkit-scrollbar-thumb:hover {
+    background: #5a6268;
+}
+
+.o_kpi_wrapper {
+    min-width: max-content;
+    padding-bottom: 10px;
+}
+
+.o_kpi_item {
+    min-width: 200px;
+    max-width: 220px;
+}
+
+/* =================== CARTES KPI AMÉLIORÉES =================== */
+
+.o_kpi_card {
+    transition: all 0.3s ease;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transform: scale(1);
+}
+
+.o_kpi_card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
+
+.o_kpi_card .card-body {
+    position: relative;
+    overflow: hidden;
+}
+
+.o_kpi_card .card-body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 50px;
+    height: 50px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 50%;
+    transform: translate(25%, -25%);
+}
+
+/* =================== GRAPHIQUES RESPONSIFS =================== */
+
+.o_chart_responsive {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.o_chart_responsive canvas {
+    max-width: 100%;
+    height: auto !important;
+}
+
+.chart-container {
+    position: relative;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* =================== ALERTES SCROLLABLES =================== */
+
+.o_alerts_card {
+    max-height: 300px;
+    overflow: hidden;
+}
+
+.o_alerts_scroll_container {
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.o_alerts_scroll_container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.o_alerts_scroll_container::-webkit-scrollbar-thumb {
+    background: #6c757d;
+    border-radius: 2px;
+}
+
+.o_alert_item {
+    transition: all 0.2s ease;
+    border-left: 4px solid transparent !important;
+}
+
+.o_alert_item:hover {
+    background-color: rgba(0,0,0,0.05);
+    transform: translateX(5px);
+}
+
+.o_alert_item.alert-warning {
+    border-left-color: #ffc107 !important;
+}
+
+.o_alert_item.alert-info {
+    border-left-color: #17a2b8 !important;
+}
+
+.o_alert_item.alert-danger {
+    border-left-color: #dc3545 !important;
+}
+
+.o_alert_item.alert-success {
+    border-left-color: #28a745 !important;
+}
+
+/* =================== LOADING ET ERROR STATES =================== */
+
+.o_dashboard_loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 103;
+}
+
+.o_dashboard_loading .spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* =================== ANIMATIONS =================== */
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.o_kpi_item,
+.card {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+.o_kpi_item:nth-child(1) { animation-delay: 0.1s; }
+.o_kpi_item:nth-child(2) { animation-delay: 0.2s; }
+.o_kpi_item:nth-child(3) { animation-delay: 0.3s; }
+.o_kpi_item:nth-child(4) { animation-delay: 0.4s; }
+.o_kpi_item:nth-child(5) { animation-delay: 0.5s; }
+.o_kpi_item:nth-child(6) { animation-delay: 0.6s; }
+
+/* =================== RESPONSIVE DESIGN =================== */
+
+@media (max-width: 768px) {
+    .o_dashboard_controls {
+        flex-direction: column;
+        gap: 10px !important;
+    }
+    
+    .o_dashboard_controls .btn,
+    .o_dashboard_controls .form-select {
+        width: 100%;
+    }
+    
+    .o_kpi_item {
+        min-width: 180px;
+    }
+    
+    .o_sticky_header .py-3 {
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+    }
+    
+    .o_dashboard_content {
+        padding: 10px 0;
+    }
+}
+
+@media (max-width: 576px) {
+    .o_sticky_header h2 {
+        font-size: 1.25rem;
+    }
+    
+    .o_kpi_item {
+        min-width: 160px;
+    }
+    
+    .o_kpi_card .card-body {
+        padding: 0.75rem;
+    }
+    
+    .o_kpi_card .fs-4 {
+        font-size: 1.1rem !important;
+    }
+}
+
+/* =================== ESPACE DE RESPIRATION =================== */
+
+.o_dashboard_footer_space {
+    height: 100px;
+}
+
+/* =================== FOCUS ET ACCESSIBILITÉ =================== */
+
+.o_kpi_card:focus,
+.o_alert_item:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+.o_dashboard_content:focus {
+    outline: none;
+}
+
+/* =================== TRANSITIONS AVANCÉES =================== */
+
+.card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+/* =================== INDICATEURS VISUELS =================== */
+
+.o_scroll_indicator {
+    position: fixed;
+    top: 50%;
+    right: 20px;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 100px;
+    background: rgba(0,0,0,0.1);
+    border-radius: 2px;
+    z-index: 100;
+}
+
+.o_scroll_indicator::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--scroll-progress, 0%);
+    background: #007bff;
+    border-radius: 2px;
+    transition: height 0.1s ease;
+}
+
+/* =================== SMOOTH SCROLLING ENHANCEMENTS =================== */
+
+.o_dashboard_content {
+    scroll-padding-top: 100px;
+}
+
+/* Amélioration des zones cliquables */
+.o_kpi_card,
+.o_alert_item {
+    cursor: pointer;
+    user-select: none;
+}
+
+/* États actifs */
+.o_kpi_card:active {
+    transform: scale(0.98);
+}
+
+.o_alert_item:active {
+    transform: translateX(3px);
+}
+
+/* =================== PRINT STYLES =================== */
+
+@media print {
+    .o_activity_dashboard {
+        height: auto;
+        overflow: visible;
+    }
+    
+    .o_dashboard_scroll_container,
+    .o_dashboard_content {
+        height: auto;
+        overflow: visible;
+    }
+    
+    .o_sticky_header {
+        position: static;
+        box-shadow: none;
+    }
+    
+    .o_kpi_scroll_container {
+        overflow: visible;
+    }
+    
+    .o_kpi_wrapper {
+        flex-wrap: wrap;
+    }
+    
+    .card {
+        break-inside: avoid;
+        margin-bottom: 20px;
+    }
+}

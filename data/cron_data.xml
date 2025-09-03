@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mise à jour automatique des calculs financiers -->
+    <record id="cron_update_financial_data" model="ir.cron">
+        <field name="name">Mise à jour données financières activités</field>
+        <field name="model_id" ref="model_activity_financial"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_update_financial_calculations()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!-- Notification des dépassements budgétaires -->
+    <record id="cron_budget_alerts" model="ir.cron">
+        <field name="name">Alertes dépassement budget</field>
+        <field name="model_id" ref="model_activity_budget"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_send_budget_alerts()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

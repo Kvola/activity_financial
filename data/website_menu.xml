@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- data/website_menu.xml -->
+<odoo>
+    
+    <!-- Menu principal dans le site web -->
+    <record id="menu_expenses_main" model="website.menu">
+        <field name="name">Mes Dépenses</field>
+        <field name="url">/expenses</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">50</field>
+        <field name="is_visible">True</field>
+    </record>
+
+    <!-- Sous-menu pour créer une dépense -->
+    <record id="menu_expenses_new" model="website.menu">
+        <field name="name">Nouvelle Dépense</field>
+        <field name="url">/expenses/new</field>
+        <field name="parent_id" ref="menu_expenses_main"/>
+        <field name="sequence">10</field>
+        <field name="is_visible">True</field>
+    </record>
+
+    <!-- Page d'accueil personnalisée pour les dépenses -->
+    <record id="page_expenses_home" model="website.page">
+        <field name="name">Accueil Dépenses</field>
+        <field name="type">qweb</field>
+        <field name="url">/expenses/home</field>
+        <field name="website_published">True</field>
+        <field name="key">activity_financial.expenses_home</field>
+        <field name="is_published">True</field>
+    </record>
+
+    <!-- Template pour la page d'accueil des dépenses -->
+    <template id="expenses_home" name="Accueil Dépenses">
+        <t t-call="website.layout">
+            <div class="oe_structure">
+                <section class="s_banner pt48 pb48" data-snippet="s_banner">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-lg-6">
+                                <h1 class="display-4">Gestion de vos Dépenses</h1>
+                                <p class="lead">
+                                    Soumettez et suivez facilement vos dépenses d'activité. 
+                                    Interface simple et intuitive pour une gestion efficace.
+                                </p>
+                                <div class="mt-4">
+                                    <a href="/expenses/new" class="btn btn-primary btn-lg mr-3">
+                                        <i class="fa fa-plus"/> Nouvelle Dépense
+                                    </a>
+                                    <a href="/expenses" class="btn btn-outline-primary btn-lg">
+                                        <i class="fa fa-list"/> Voir mes Dépenses
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="text-center">
+                                    <i class="fa fa-receipt fa-5x text-primary mb-4"/>
+                                    
+                                    <!-- Statistiques rapides -->
+                                    <div class="row expense-stats">
+                                        <div class="col-6">
+                                            <div class="card stats-card mb-3">
+                                                <div class="card-body text-center">
+                                                    <div class="stats-number total-expenses">-</div>
+                                                    <div class="stats-label">Dépenses</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="card stats-card mb-3">
+                                                <div class="card-body text-center">
+                                                    <div class="stats-number pending-expenses">-</div>
+                                                    <div class="stats-label">En Attente</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Fonctionnalités -->
+                <section class="pt48 pb48">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-12 text-center mb-5">
+                                <h2>Fonctionnalités</h2>
+                                <p class="text-muted">Tout ce dont vous avez besoin pour gérer vos dépenses</p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 expense-card">
+                                    <div class="card-body text-center">
+                                        <i class="fa fa-upload fa-3x text-primary mb-3"/>
+                                        <h4>Soumission Facile</h4>
+                                        <p>Créez et soumettez vos dépenses en quelques clics avec upload de justificatifs</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 expense-card">
+                                    <div class="card-body text-center">
+                                        <i class="fa fa-check-circle fa-3x text-success mb-3"/>
+                                        <h4>Workflow d'Approbation</h4>
+                                        <p>Suivi transparent de l'état de vos dépenses avec notifications automatiques</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 expense-card">
+                                    <div class="card-body text-center">
+                                        <i class="fa fa-chart-bar fa-3x text-info mb-3"/>
+                                        <h4>Suivi en Temps Réel</h4>
+                                        <p>Visualisez vos dépenses par activité et catégorie avec des rapports détaillés</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+</odoo>

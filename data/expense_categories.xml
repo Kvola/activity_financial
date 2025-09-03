@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- data/expense_categories.xml -->
+    <data noupdate="1">
+        <!-- Catégories de dépenses par défaut -->
+        <record id="category_transport" model="activity.expense.category">
+            <field name="name">Transport</field>
+            <field name="code">TRANSPORT</field>
+            <field name="sequence">10</field>
+            <field name="color">1</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais de transport et déplacements</field>
+        </record>
+
+        <record id="category_meals" model="activity.expense.category">
+            <field name="name">Repas</field>
+            <field name="code">MEALS</field>
+            <field name="sequence">20</field>
+            <field name="color">2</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais de repas et restauration</field>
+        </record>
+
+        <record id="category_accommodation" model="activity.expense.category">
+            <field name="name">Hébergement</field>
+            <field name="code">ACCOMMODATION</field>
+            <field name="sequence">30</field>
+            <field name="color">3</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais d'hébergement et hôtellerie</field>
+        </record>
+
+        <record id="category_material" model="activity.expense.category">
+            <field name="name">Matériel</field>
+            <field name="code">MATERIAL</field>
+            <field name="sequence">40</field>
+            <field name="color">4</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Achat de matériel et équipements</field>
+        </record>
+
+        <record id="category_communication" model="activity.expense.category">
+            <field name="name">Communication</field>
+            <field name="code">COMMUNICATION</field>
+            <field name="sequence">50</field>
+            <field name="color">5</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais de communication et télécommunications</field>
+        </record>
+
+        <record id="category_training" model="activity.expense.category">
+            <field name="name">Formation</field>
+            <field name="code">TRAINING</field>
+            <field name="sequence">60</field>
+            <field name="color">6</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais de formation et développement</field>
+        </record>
+
+        <record id="category_marketing" model="activity.expense.category">
+            <field name="name">Marketing</field>
+            <field name="code">MARKETING</field>
+            <field name="sequence">70</field>
+            <field name="color">7</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Frais de marketing et publicité</field>
+        </record>
+
+        <record id="category_office" model="activity.expense.category">
+            <field name="name">Fournitures Bureau</field>
+            <field name="code">OFFICE</field>
+            <field name="sequence">80</field>
+            <field name="color">8</field>
+            <field name="require_receipt">True</field>
+            <field name="description">Fournitures de bureau et consommables</field>
+        </record>
+
+        <record id="category_other" model="activity.expense.category">
+            <field name="name">Autres</field>
+            <field name="code">OTHER</field>
+            <field name="sequence">90</field>
+            <field name="color">9</field>
+            <field name="require_receipt">False</field>
+            <field name="description">Autres dépenses non classifiées</field>
+        </record>
+
+        <!-- Données demo pour le développement -->
+        <!-- demo/demo_data.xml -->
+        <record id="demo_activity_1" model="activity.financial">
+            <field name="name">Projet Marketing 2025</field>
+            <field name="code">MKT-2025-001</field>
+            <field name="description">Campagne marketing pour le lancement du nouveau produit</field>
+            <field name="start_date">2025-01-01</field>
+            <field name="end_date">2025-12-31</field>
+            <field name="responsible_id" ref="base.user_admin"/>
+            <field name="state">active</field>
+        </record>
+
+        <record id="demo_activity_2" model="activity.financial">
+            <field name="name">Formation Équipe</field>
+            <field name="code">FORM-2025-001</field>
+            <field name="description">Programme de formation continue pour l'équipe</field>
+            <field name="start_date">2025-02-01</field>
+            <field name="end_date">2025-06-30</field>
+            <field name="responsible_id" ref="base.user_admin"/>
+            <field name="state">confirmed</field>
+        </record>
+
+        <record id="demo_expense_1" model="activity.expense">
+            <field name="name">Repas client important</field>
+            <field name="activity_id" ref="demo_activity_1"/>
+            <field name="amount">85.50</field>
+            <field name="date">2025-08-15</field>
+            <field name="category_id" ref="category_meals"/>
+            <field name="state">approved</field>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_expense_2" model="activity.expense">
+            <field name="name">Transport en taxi</field>
+            <field name="activity_id" ref="demo_activity_1"/>
+            <field name="amount">25.00</field>
+            <field name="date">2025-08-20</field>
+            <field name="category_id" ref="category_transport"/>
+            <field name="state">submitted</field>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+    </data>
+</odoo>

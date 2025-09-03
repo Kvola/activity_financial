@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catégories de revenus -->
+    <record id="revenue_cat_sales" model="activity.revenue.category">
+        <field name="name">Ventes</field>
+        <field name="code">sales</field>
+        <field name="sequence">1</field>
+    </record>
+    
+    <record id="revenue_cat_services" model="activity.revenue.category">
+        <field name="name">Services</field>
+        <field name="code">services</field>
+        <field name="sequence">2</field>
+    </record>
+    
+    <record id="revenue_cat_subsidies" model="activity.revenue.category">
+        <field name="name">Subventions</field>
+        <field name="code">subsidies</field>
+        <field name="sequence">3</field>
+    </record>
+
+    <!-- Catégories de dépenses -->
+    <record id="expense_cat_materials" model="activity.expense.category">
+        <field name="name">Matériaux</field>
+        <field name="code">materials</field>
+        <field name="sequence">1</field>
+    </record>
+    
+    <record id="expense_cat_services" model="activity.expense.category">
+        <field name="name">Services</field>
+        <field name="code">services</field>
+        <field name="sequence">2</field>
+    </record>
+    
+    <record id="expense_cat_personnel" model="activity.expense.category">
+        <field name="name">Personnel</field>
+        <field name="code">personnel</field>
+        <field name="sequence">3</field>
+    </record>
+
+    <!-- Activités démo -->
+    <record id="demo_activity_formation" model="activity.financial">
+        <field name="name">Formation Développement Web 2024</field>
+        <field name="code">FORM-2024-001</field>
+        <field name="start_date">2024-01-01</field>
+        <field name="end_date">2024-12-31</field>
+        <field name="state">active</field>
+        <field name="description">Programme de formation intensive en développement web moderne</field>
+    </record>
+
+    <!-- Revenus démo -->
+    <record id="demo_revenue_1" model="activity.revenue">
+        <field name="name">Inscriptions Q1</field>
+        <field name="activity_id" ref="demo_activity_formation"/>
+        <field name="category_id" ref="revenue_cat_services"/>
+        <field name="amount">25000</field>
+        <field name="date">2024-02-01</field>
+    </record>
+
+    <!-- Dépenses démo -->
+    <record id="demo_expense_1" model="activity.expense">
+        <field name="name">Achat Matériel Informatique</field>
+        <field name="activity_id" ref="demo_activity_formation"/>
+        <field name="category_id" ref="expense_cat_materials"/>
+        <field name="amount">8000</field>
+        <field name="date">2024-01-15</field>
+        <field name="description">Achat de matériel informatique pour la formation</field>
+        <field name="state">approved</field>
+    </record>
+</odoo>

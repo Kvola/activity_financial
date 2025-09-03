@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu principal -->
+    <menuitem id="menu_activity_financial_root"
+        name="Gestion d'Activités"
+        web_icon="activity_financial,static/description/icon.png"
+        sequence="10" />
+
+    <!-- Sous-menus principaux -->
+    <menuitem id="menu_activity_dashboard"
+        parent="menu_activity_financial_root"
+        name="Tableau de Bord"
+        action="activity_financial_dashboard"
+        sequence="1" />
+
+    <menuitem id="menu_activities"
+        parent="menu_activity_financial_root"
+        name="Activités"
+        action="action_activity_financial"
+        sequence="2" />
+
+    <!-- Menu Budgets -->
+    <menuitem id="menu_budgets"
+        parent="menu_activity_financial_root"
+        name="Budgets"
+        sequence="3" />
+
+    <menuitem id="menu_budget_list"
+        parent="menu_budgets"
+        name="Budgets d'Activités"
+        action="action_budget"
+        sequence="1" />
+
+    <!-- Menu Dépenses -->
+    <menuitem id="menu_expenses"
+        parent="menu_activity_financial_root"
+        name="Dépenses"
+        sequence="4" />
+
+    <menuitem id="menu_expense_list"
+        parent="menu_expenses"
+        name="Dépenses d'Activités"
+        action="action_expense"
+        sequence="1" />
+
+    <menuitem id="menu_expense_categories"
+        parent="menu_expenses"
+        name="Catégories de Dépenses"
+        action="action_expense_category"
+        sequence="2" />
+
+    <!-- Menu Revenus -->
+    <menuitem id="menu_revenues"
+        parent="menu_activity_financial_root"
+        name="Revenus"
+        sequence="5" />
+
+    <menuitem id="menu_revenue_list"
+        parent="menu_revenues"
+        name="Revenus d'Activités"
+        action="action_revenue"
+        sequence="1" />
+
+    <menuitem id="menu_revenue_categories"
+        parent="menu_revenues"
+        name="Catégories de Revenus"
+        action="action_revenue_category"
+        sequence="2" />
+
+    <!-- Menu Données de Démo -->
+    <menuitem id="menu_demo_data"
+        name="Données de Démo"
+        parent="menu_activity_financial_root"
+        sequence="100" />
+    <menuitem id="menu_cleanup_demo_data"
+        name="Nettoyer Données Démo"
+        parent="menu_demo_data"
+        action="action_cleanup_demo_data"
+        sequence="30" />
+
+    <!-- Menus organisés -->
+    <menuitem id="menu_budget_analysis_root"
+              name="Analyses Budgétaires"
+              parent="account.menu_finance_reports"
+              sequence="5"/>
+
+    <menuitem id="menu_budget_analysis_wizard"
+              name="Assistant d'Analyse"
+              parent="menu_budget_analysis_root"
+              action="action_budget_analysis_wizard"
+              sequence="10"/>
+
+    <menuitem id="menu_variance_analysis"
+              name="Analyse des Écarts"
+              parent="menu_budget_analysis_root"
+              action="action_variance_analysis"
+              sequence="20"/>
+
+    <menuitem id="menu_performance_analysis"
+              name="Analyse de Performance"
+              parent="menu_budget_analysis_root"
+              action="action_performance_analysis"
+              sequence="30"/>
+
+    <menuitem id="menu_trend_analysis"
+              name="Analyse des Tendances"
+              parent="menu_budget_analysis_root"
+              action="action_trend_analysis"
+              sequence="40"/>
+
+    <menuitem id="menu_forecast_analysis"
+              name="Prévisions Budgétaires"
+              parent="menu_budget_analysis_root"
+              action="action_forecast_analysis"
+              sequence="50"/>
+
+    <!-- Menu dans le module financier -->
+    <menuitem id="menu_budget_analysis_wizard"
+              name="Analyse Budgétaire"
+              parent="account.menu_finance_reports"
+              action="action_budget_analysis_wizard"
+              sequence="10"/>
+</odoo>
